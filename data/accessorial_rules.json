@@ -1,0 +1,27 @@
+[
+  {
+    "accessorial_code": "RESIDENTIAL",
+    "description": "Residential delivery",
+    "amount": 5.00,
+    "eligibility": {
+      "field": "residential_delivery",
+      "operator": "equals",
+      "value": true
+    },
+    "fuel_applicable": false,
+    "rule_id": "ACC-RES-001"
+  },
+  {
+    "accessorial_code": "OVERSIZE",
+    "description": "Oversize handling",
+    "amount": 15.00,
+    "eligibility": {
+      "field": "length_in",
+      "operator": "greater_than",
+      "value": 30
+    },
+    "fuel_applicable": false,
+    "requires_human_review": true,
+    "rule_id": "ACC-OVR-001"
+  }
+]

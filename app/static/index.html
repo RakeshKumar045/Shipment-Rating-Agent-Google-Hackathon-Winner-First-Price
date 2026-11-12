@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shipment Rating Agent — AI Worker Workbench | Team TTLH</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">SR</div>
+      <div>
+        <h1>Shipment Rating Agent <span class="badge-pill">GCP + LangGraph + Gemini 2.5</span></h1>
+        <p class="subtitle">Rules Calculate · AI Assists · Mandatory Human-in-the-Loop · MCP &amp; A2A Ready</p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="role-box">
+        <label for="roleSelector">Active RBAC Role</label>
+        <select id="roleSelector">
+          <option value="RATING_SPECIALIST" selected>Rating Specialist (Approve / Override)</option>
+          <option value="CSR">Customer Service Rep (Create / Fix Input)</option>
+          <option value="ADMIN">Administrator (Real-Time Tariff Upload)</option>
+          <option value="AUDITOR">Auditor (Read-Only Decision Logs)</option>
+        </select>
+      </div>
+      <a href="/docs" target="_blank" class="btn btn-outline btn-sm">OpenAPI / Swagger</a>
+    </div>
+  </header>
+
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="workbench">1. Rating Workbench &amp; HITL</button>
+    <button class="tab-btn" data-tab="queue">2. Approval Queue <span id="queueCountBadge" class="count-chip">0</span></button>
+    <button class="tab-btn" data-tab="audit">3. Decision Log (SHA-256)</button>
+    <button class="tab-btn" data-tab="evaluation">4. Real-Time Eval &amp; Benchmark</button>
+    <button class="tab-btn" data-tab="governance">5. Build · Scale · Govern · Optimize + MCP/A2A</button>
+  </nav>
+
+  <main class="container">
+    <div id="toastBanner" class="toast hidden"></div>
+
+    <!-- TAB 1: RATING WORKBENCH -->
+    <section id="tab-workbench" class="tab-panel active">
+      <div class="presets-bar card">
+        <span class="presets-label">Hackathon Live Demo Story Presets:</span>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1001')">Act 1: Residential ($52.28)</button>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1002')">Act 2: Missing Height (SHP-1002)</button>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1003')">Act 3: Oversize Review ($115.69)</button>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1005')">Min Charge Floor ($21.33)</button>
+        <button class="chip-btn" onclick="loadConflictScenario()">Conflicting Tariffs (CUST-004)</button>
+        <button class="chip-btn chip-danger" onclick="loadSecurityAttackDemo()">Model Armor Injection Test</button>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- LEFT COLUMN: SHIPMENT REQUEST INPUT -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Shipment Rating Request</h2>
+            <div class="mode-switch">
+              <button id="modeStructuredBtn" class="mode-btn active" onclick="switchInputMode('structured')">Structured Form</button>
+              <button id="modeNlBtn" class="mode-btn" onclick="switchInputMode('nl')">Gemini NL Extract</button>
+            </div>
+          </div>
+
+          <!-- Structured Form -->
+          <form id="structuredForm" onsubmit="submitStructuredForm(event)">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Shipment ID</label>
+                <input type="text" id="f_shipment_id" value="SHP-1001" required />
+              </div>
+              <div class="form-group">
+                <label>Customer Account</label>
+                <select id="f_customer_id">
+                  <option value="CUST-001">CUST-001 — Acme Retail (V3 Active)</option>
+                  <option value="CUST-002">CUST-002 — Northwind Electronics (V1)</option>
+                  <option value="CUST-004">CUST-004 — Contoso (Conflicting Tariffs)</option>
+                  <option value="CUST-999">CUST-999 — Unmapped Customer</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Origin Postal Code</label>
+                <input type="text" id="f_origin" value="10001" placeholder="e.g. 10001" />
+              </div>
+              <div class="form-group">
+                <label>Destination Postal Code</label>
+                <input type="text" id="f_dest" value="60601" placeholder="e.g. 60601" />
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>Service Level</label>
+                <select id="f_service">
+                  <option value="STANDARD">STANDARD</option>
+                  <option value="EXPRESS">EXPRESS (Unsupported Test)</option>
+                  <option value="ECONOMY">ECONOMY</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Commodity</label>
+                <select id="f_commodity">
+                  <option value="GENERAL">GENERAL</option>
+                  <option value="RETAIL">RETAIL</option>
+                  <option value="DANGEROUS_GOODS">DANGEROUS_GOODS</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Units</label>
+                <select id="f_units">
+                  <option value="IMPERIAL">IMPERIAL (in / lb)</option>
+                  <option value="METRIC">METRIC (cm / kg)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <label class="check-label"><input type="checkbox" id="f_residential" checked /> Residential Delivery (+$5)</label>
+              <label class="check-label"><input type="checkbox" id="f_oversize" /> Oversize Indicator (+$15 &amp; Specialist Review)</label>
+            </div>
+
+            <div class="packages-header">
+              <h3>Packages (<span id="unitHintLabel">in / lb</span>)</h3>
+              <button type="button" class="btn btn-outline btn-xs" onclick="addPackageRow()">+ Add Package</button>
+            </div>
+            <div id="packagesContainer"></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-block">Calculate Deterministic Quote</button>
+            </div>
+          </form>
+
+          <!-- Natural Language Extraction Form -->
+          <div id="nlFormPanel" class="hidden">
+            <div class="form-group">
+              <label>Quick NL Scenario Presets</label>
+              <select id="nlPresetSelector" onchange="applyNlPreset()">
+                <option value="">-- Choose a Natural Language Request --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Customer Email / Chat Request (Gemini 2.5 Extraction + Model Armor Guard)</label>
+              <textarea id="nlTextInput" rows="5" placeholder="e.g. Please rate one standard package from 10001 to 60601. It is 24 by 18 by 16 inches and weighs 42 pounds. The delivery is residential."></textarea>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" onclick="submitNlRequest()">Extract via Gemini &amp; Calculate Quote</button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: QUOTE REVIEW, EVIDENCE, WORKFLOW TRACE & HITL -->
+        <div class="card" id="quoteResultCard">
+          <div id="emptyQuotePlaceholder" class="empty-state">
+            <h3>Ready to Rate Shipment</h3>
+            <p>Select a Hackathon Demo Preset above or submit a structured / natural-language shipment request to view deterministic calculations, rule citations, LangGraph execution spans, and Human-in-the-Loop controls.</p>
+          </div>
+
+          <div id="quoteContent" class="hidden">
+            <div class="quote-banner">
+              <div>
+                <div class="quote-ids">
+                  <strong id="q_quoteId">QTE-0000</strong> · Shipment <span id="q_shipmentId">SHP-1001</span>
+                  <span id="q_cacheBadge" class="cache-pill hidden">CACHE HIT (&lt;2ms)</span>
+                </div>
+                <div class="quote-meta" id="q_tariffMeta">Tariff: TARIFF-CUST001-V3</div>
+              </div>
+              <div class="quote-right-stat">
+                <span id="q_statusBadge" class="status-badge">PENDING_APPROVAL</span>
+                <div id="q_totalDisplay" class="total-price">$0.00</div>
+              </div>
+            </div>
+
+            <!-- LangGraph Execution Trace Stepper -->
+            <div class="subpanel">
+              <h4>LangGraph State Pipeline Execution</h4>
+              <div id="q_workflowTrace" class="trace-strip"></div>
+            </div>
+
+            <!-- Exceptions & Interactive Missing-Data Recovery -->
+            <div id="q_exceptionsPanel" class="subpanel alert-panel hidden">
+              <h4>Validation &amp; Governance Escalations</h4>
+              <ul id="q_exceptionsList"></ul>
+              <div id="q_missingFixBox" class="missing-fix-box hidden">
+                <h5>Interactive CSR Missing-Data Recovery</h5>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label>Supply Missing Package Height (in)</label>
+                    <input type="number" step="0.1" id="fix_height_in" value="14" />
+                  </div>
+                  <div class="form-group">
+                    <label>Origin Postal Code</label>
+                    <input type="text" id="fix_origin_zip" value="10001" />
+                  </div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="submitMissingDataFix()">Supply Data &amp; Re-Rate Immediately</button>
+              </div>
+            </div>
+
+            <!-- Grounded Plain-Language Explanation -->
+            <div class="subpanel explanation-box">
+              <h4>AI Grounded Explanation <span id="q_explainProvider" class="muted-tag"></span></h4>
+              <p id="q_explanationText"></p>
+            </div>
+
+            <!--Shipment Derived Metrics & Itemized Charge Table -->
+            <div id="q_calculationSection" class="subpanel">
+              <h4>Derived Characteristics &amp; Itemized Charges</h4>
+              <div id="q_kpiRow" class="mini-kpi-grid"></div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Description &amp; Formula</th>
+                    <th>Rule ID</th>
+                    <th class="num">Amount (USD)</th>
+                  </tr>
+                </thead>
+                <tbody id="q_chargesBody"></tbody>
+              </table>
+            </div>
+
+            <!-- Tariff & Semantic Evidence Panel -->
+            <div class="subpanel">
+              <h4>Authoritative Rule Evidence &amp; Semantic Policy Citations</h4>
+              <div id="q_evidenceList" class="evidence-grid"></div>
+            </div>
+
+            <!-- Mandatory Human-in-the-Loop Action Gate -->
+            <div class="subpanel hitl-panel">
+              <h4>Mandatory Human-in-the-Loop (HITL) Specialist Gate</h4>
+              <div class="form-group">
+                <label>Reviewer Audit Comment</label>
+                <input type="text" id="hitl_comment" value="Verified against active customer tariff and rule citations." />
+              </div>
+              <div class="hitl-btn-row">
+                <button class="btn btn-success" onclick="submitHitlDecision('approve')">Approve Quote</button>
+                <button class="btn btn-warning" onclick="toggleOverrideDrawer()">Specialist Override</button>
+                <button class="btn btn-danger" onclick="submitHitlDecision('reject')">Reject Quote</button>
+                <button id="btnBookQuote" class="btn btn-book" onclick="bookCurrentQuote()" disabled>Lock: Approve Before Booking</button>
+              </div>
+
+              <div id="overrideDrawer" class="override-drawer hidden">
+                <h5>Commercial / Specialist Override (Requires Mandatory Audit Reason)</h5>
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label>Target Charge Field</label>
+                    <select id="ov_field">
+                      <option value="oversize_charge">oversize_charge</option>
+                      <option value="residential_charge">residential_charge</option>
+                      <option value="adjusted_base">adjusted_base</option>
+                      <option value="total_amount">total_amount (Spot Rate)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>New Amount (USD)</label>
+                    <input type="number" step="0.01" min="0" id="ov_value" value="0.00" />
+                  </div>
+                  <div class="form-group">
+                    <label>Mandatory Audit Reason</label>
+                    <input type="text" id="ov_reason" value="Temporary customer contract oversize exemption" />
+                  </div>
+                </div>
+                <button class="btn btn-warning btn-sm" onclick="submitSpecialistOverride()">Apply Override &amp; Authorize Quote</button>
+              </div>
+
+              <div id="bookingConfirmationBanner" class="booking-confirm hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: APPROVAL QUEUE -->
+    <section id="tab-queue" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Quote &amp; Specialist Approval Queue</h2>
+          <div class="filter-bar">
+            <select id="queueFilter" onchange="loadApprovalQueue()">
+              <option value="">All Statuses</option>
+              <option value="PENDING_APPROVAL">PENDING_APPROVAL</option>
+              <option value="HUMAN_REVIEW_REQUIRED">HUMAN_REVIEW_REQUIRED</option>
+              <option value="MISSING_DATA">MISSING_DATA</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="OVERRIDDEN">OVERRIDDEN</option>
+              <option value="BOOKED">BOOKED</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="loadApprovalQueue()">Refresh Queue</button>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Quote ID</th>
+              <th>Shipment</th>
+              <th>Customer</th>
+              <th>Zone / Billable Wt</th>
+              <th>Status</th>
+              <th>Review Flag</th>
+              <th class="num">Total (USD)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="queueTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: TAMPER-EVIDENT DECISION LOG -->
+    <section id="tab-audit" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>Immutable Decision &amp; Audit Log</h2>
+            <p class="muted">Every quote calculation, exception, override, and booking is chained with SHA-256 cryptographic hashes.</p>
+          </div>
+          <div>
+            <span id="hashChainBadge" class="status-badge status-approved">SHA-256 CHAIN VERIFIED</span>
+            <button class="btn btn-outline btn-sm" onclick="loadDecisionLogs()">Refresh Audit Trail</button>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Log ID / Quote</th>
+              <th>Actor &amp; Role</th>
+              <th>Event &amp; Transition</th>
+              <th>Rules Invoked</th>
+              <th>SHA-256 Record Hash</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: REAL-TIME EVALUATION & BENCHMARK -->
+    <section id="tab-evaluation" class="tab-panel">
+      <div class="workbench-grid">
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2>Automated 36-Scenario Benchmark Suite</h2>
+              <p class="muted">Validates 12 Standard + 12 Extended + 4 Invalid Guards + 8 Natural Language scenarios against verified benchmarks.</p>
+            </div>
+            <button class="btn btn-primary" onclick="runFullBenchmark()">Run 36-Case Benchmark</button>
+          </div>
+          <div id="benchmarkSummaryCards" class="mini-kpi-grid"></div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Suite</th>
+                  <th>Case ID</th>
+                  <th>Expected Status</th>
+                  <th>Actual Status</th>
+                  <th class="num">Expected ($)</th>
+                  <th class="num">Actual ($)</th>
+                  <th class="num">Variance</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Real-Time Evaluation Data Ingestion</h2>
+          <p class="muted">During live hackathon judging, switch RBAC role to <strong>ADMIN</strong> to hot-reload new customer tariffs, zone CSVs, fuel indices, or rate a real-time JSON shipment batch with automatic cache invalidation.</p>
+
+          <div class="subpanel">
+            <h4>1. Hot-Reload Reference Files (ADMIN Role)</h4>
+            <div class="upload-row">
+              <label>Customer Tariff JSON</label>
+              <input type="file" id="up_tariffs" accept=".json" />
+              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('tariffs', 'up_tariffs')">Upload Tariffs</button>
+            </div>
+            <div class="upload-row">
+              <label>Zone Matrix CSV</label>
+              <input type="file" id="up_zones" accept=".csv" />
+              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('zones', 'up_zones')">Upload Zones</button>
+            </div>
+            <div class="upload-row">
+              <label>Fuel Index JSON</label>
+              <input type="file" id="up_fuel" accept=".json" />
+              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('fuel', 'up_fuel')">Upload Fuel</button>
+            </div>
+            <button class="btn btn-outline btn-xs" onclick="resetReferenceSeed()">Reset Default Hackathon Seed Data</button>
+          </div>
+
+          <div class="subpanel">
+            <h4>2. Live Batch Shipment Evaluation (JSON Array)</h4>
+            <textarea id="batchJsonInput" rows="7">[
+  {
+    "shipment_id": "LIVE-EVAL-01",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "residential_delivery": true,
+    "packages": [{"length_in": 20, "width_in": 16, "height_in": 12, "actual_weight_lb": 25}]
+  }
+]</textarea>
+            <button class="btn btn-primary btn-block" onclick="runBatchEvaluation()">Rate Real-Time Batch</button>
+            <pre id="batchResultOutput" class="code-box hidden"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: GOVERNANCE, TELEMETRY & MCP / A2A -->
+    <section id="tab-governance" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Enterprise Agentic AI Architecture: Build · Scale · Govern · Optimize</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadTelemetry()">Refresh Live Telemetry</button>
+        </div>
+        <div id="pillarsContainer" class="pillars-grid"></div>
+      </div>
+
+      <div class="workbench-grid" style="margin-top: 1rem;">
+        <div class="card">
+          <h3>OpenTelemetry &amp; Cloud Trace Recent Execution Spans</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Trace ID</th>
+                <th>Span Name</th>
+                <th>Attributes</th>
+                <th class="num">Duration (ms)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tracesTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>MCP (Model Context Protocol) &amp; Google A2A Inspector</h3>
+          <div class="hitl-btn-row">
+            <button class="btn btn-outline btn-sm" onclick="inspectA2AAgentCard()">View /.well-known/agent.json</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectMcpTools()">List MCP Tools</button>
+            <button class="btn btn-primary btn-sm" onclick="invokeSampleMcpTool()">Invoke MCP Zone Lookup</button>
+            <button class="btn btn-primary btn-sm" onclick="invokeSampleA2ATask()">Send Sample A2A Task</button>
+          </div>
+          <pre id="protocolInspectorOutput" class="code-box">Click any button above to inspect live MCP &amp; A2A interoperability payloads...</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

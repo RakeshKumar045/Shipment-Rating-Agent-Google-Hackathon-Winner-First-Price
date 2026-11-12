@@ -1,0 +1,37 @@
+[
+  {
+    "exception_id": "EXC-001",
+    "scenario": "Missing height",
+    "shipment_id": "SHP-1002",
+    "expected_action": "REQUEST_MISSING_DATA",
+    "human_message": "Package height is required to calculate dimensional weight."
+  },
+  {
+    "exception_id": "EXC-002",
+    "scenario": "Oversize package",
+    "shipment_id": "SHP-1003",
+    "expected_action": "CALCULATE_AND_ROUTE_FOR_APPROVAL",
+    "human_message": "Oversize handling charge applied. Specialist approval is required."
+  },
+  {
+    "exception_id": "EXC-003",
+    "scenario": "Zone cannot be found",
+    "shipment_id": "SHP-1010",
+    "expected_action": "HUMAN_REVIEW",
+    "human_message": "Origin or destination is not present in the zone table."
+  },
+  {
+    "exception_id": "EXC-004",
+    "scenario": "Unsupported service level",
+    "shipment_id": "SHP-1011",
+    "expected_action": "HUMAN_REVIEW",
+    "human_message": "The supplied service level is not supported by the customer tariff."
+  },
+  {
+    "exception_id": "EXC-005",
+    "scenario": "Tariff not found",
+    "shipment_id": "SHP-1012",
+    "expected_action": "HUMAN_REVIEW",
+    "human_message": "No active tariff exists for the supplied customer."
+  }
+]

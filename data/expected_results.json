@@ -1,0 +1,175 @@
+[
+  {
+    "shipment_id": "SHP-1001",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "dimensional_weight_lb": 49.73,
+    "billable_weight_lb": 50,
+    "weight_break": "20.01-50.00",
+    "base_rate": 42.00,
+    "discounted_base": 39.90,
+    "fuel_charge": 7.38,
+    "residential_charge": 5.00,
+    "oversize_charge": 0.00,
+    "total_amount": 52.28,
+    "rule_ids": [
+      "ZONE-100-606",
+      "RATE-W20-50",
+      "FUEL-2025-W01",
+      "ACC-RES-001"
+    ]
+  },
+  {
+    "shipment_id": "SHP-1002",
+    "status": "MISSING_DATA",
+    "total_amount": null,
+    "exceptions": [
+      {
+        "type": "MISSING_INPUT",
+        "field": "packages[0].height_in",
+        "severity": "HIGH"
+      }
+    ]
+  },
+  {
+    "shipment_id": "SHP-1003",
+    "status": "PENDING_APPROVAL",
+    "zone": 3,
+    "dimensional_weight_lb": 103.60,
+    "billable_weight_lb": 104,
+    "weight_break": "50.01-150.00",
+    "base_rate": 85.00,
+    "discounted_base": 80.75,
+    "fuel_charge": 14.94,
+    "residential_charge": 5.00,
+    "oversize_charge": 15.00,
+    "total_amount": 115.69,
+    "rule_ids": [
+      "ZONE-100-941",
+      "RATE-W50-150",
+      "FUEL-2025-W01",
+      "ACC-RES-001",
+      "ACC-OVR-001"
+    ],
+    "requires_human_review": true
+  },
+  {
+    "shipment_id": "SHP-1004",
+    "status": "PENDING_APPROVAL",
+    "zone": 1,
+    "dimensional_weight_lb": 7.19,
+    "billable_weight_lb": 8,
+    "weight_break": "5.01-10.00",
+    "base_rate": 14.00,
+    "discounted_base": 13.30,
+    "minimum_charge_applied": true,
+    "adjusted_base": 18.00,
+    "fuel_charge": 3.33,
+    "residential_charge": 0.00,
+    "oversize_charge": 0.00,
+    "total_amount": 21.33
+  },
+  {
+    "shipment_id": "SHP-1005",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "dimensional_weight_lb": 0.90,
+    "billable_weight_lb": 2,
+    "weight_break": "0.00-5.00",
+    "base_rate": 12.00,
+    "discounted_base": 11.40,
+    "minimum_charge_applied": true,
+    "adjusted_base": 18.00,
+    "fuel_charge": 3.33,
+    "total_amount": 21.33
+  },
+  {
+    "shipment_id": "SHP-1006",
+    "status": "PENDING_APPROVAL",
+    "zone": 3,
+    "dimensional_weight_lb": 3.68,
+    "billable_weight_lb": 8,
+    "weight_break": "5.01-10.00",
+    "base_rate": 21.00,
+    "discounted_base": 19.95,
+    "fuel_charge": 3.69,
+    "total_amount": 23.64
+  },
+  {
+    "shipment_id": "SHP-1007",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "dimensional_weight_lb": 8.63,
+    "billable_weight_lb": 12,
+    "weight_break": "10.01-20.00",
+    "base_rate": 25.00,
+    "discounted_base": 23.75,
+    "fuel_charge": 4.39,
+    "total_amount": 28.14
+  },
+  {
+    "shipment_id": "SHP-1008",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "dimensional_weight_lb": 7.19,
+    "billable_weight_lb": 10,
+    "weight_break": "5.01-10.00",
+    "base_rate": 17.00,
+    "discounted_base": 16.15,
+    "minimum_charge_applied": true,
+    "adjusted_base": 18.00,
+    "fuel_charge": 3.33,
+    "total_amount": 21.33
+  },
+  {
+    "shipment_id": "SHP-1009",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "package_billable_weights_lb": [7, 8],
+    "billable_weight_lb": 15,
+    "weight_break": "10.01-20.00",
+    "base_rate": 25.00,
+    "discounted_base": 23.75,
+    "fuel_charge": 4.39,
+    "residential_charge": 5.00,
+    "total_amount": 33.14
+  },
+  {
+    "shipment_id": "SHP-1010",
+    "status": "HUMAN_REVIEW_REQUIRED",
+    "total_amount": null,
+    "exceptions": [
+      {
+        "type": "ZONE_NOT_FOUND",
+        "field": "origin_postal_code",
+        "severity": "HIGH"
+      }
+    ]
+  },
+  {
+    "shipment_id": "SHP-1011",
+    "status": "HUMAN_REVIEW_REQUIRED",
+    "total_amount": null,
+    "exceptions": [
+      {
+        "type": "UNSUPPORTED_SERVICE_LEVEL",
+        "field": "service_level",
+        "value": "EXPRESS",
+        "severity": "HIGH"
+      }
+    ]
+  },
+  {
+    "shipment_id": "SHP-1012",
+    "status": "HUMAN_REVIEW_REQUIRED",
+    "total_amount": null,
+    "exceptions": [
+      {
+        "type": "TARIFF_NOT_FOUND",
+        "field": "customer_id",
+        "value": "CUST-999",
+        "severity": "HIGH"
+      }
+    ]
+  }
+]

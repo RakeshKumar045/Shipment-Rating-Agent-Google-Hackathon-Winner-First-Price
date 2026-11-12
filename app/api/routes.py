@@ -1,0 +1,356 @@
+"""Complete REST API v1 for Shipment Rating Agent, HITL Workflow, Real-Time Uploads & Telemetry."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+
+from app.agent.gcp_adk_agent import get_adk_metadata
+from app.agent.workflow import orchestrator
+from app.cache.cache_manager import cache_registry
+from app.config import get_settings
+from app.db.database import init_and_seed_db
+from app.models.schemas import (
+    ApprovalDecisionInput,
+    BookingResponse,
+    MissingDataCorrectionInput,
+    NaturalLanguageRatingRequest,
+    QuoteResponse,
+    ShipmentRequestInput,
+    UserRole,
+)
+from app.observability.telemetry import telemetry
+from app.security.guardrails import compute_audit_hash
+from app.security.rbac import AuthenticatedPrincipal, require_roles, resolve_principal
+from app.services.data_repository import repo
+from app.services.evaluation_service import evaluation_service
+from app.services.gcs_storage_service import gcs_service
+from app.services.gemini_service import gemini_service
+
+api_router = APIRouter(prefix="/api/v1", tags=["Shipment Rating Agent API v1"])
+
+
+@api_router.get("/health")
+def api_health() -> Dict[str, Any]:
+    """Cloud Run external health endpoint (since Google Front End reserves /healthz)."""
+    cfg = get_settings()
+    return {
+        "status": "healthy",
+        "service": cfg.app_name,
+        "version": cfg.app_version,
+        "environment": cfg.environment,
+        "vertex_ai_enabled": cfg.use_vertex_ai,
+        "gcp_project": cfg.google_cloud_project,
+    }
+
+
+# --- 1. Core Shipment Rating Endpoints ---
+
+@api_router.post("/rating-requests", response_model=QuoteResponse)
+def create_and_rate_shipment(
+    shipment: ShipmentRequestInput,
+    bypass_cache: bool = Query(default=False),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> QuoteResponse:
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "create_rating_request")
+    return orchestrator.execute_structured_rating(
+        shipment=shipment,
+        actor=principal.email,
+        actor_role=principal.role.value,
+        bypass_cache=bypass_cache,
+    )
+
+
+@api_router.post("/rating-requests/natural-language", response_model=QuoteResponse)
+def create_nl_rating_request(
+    nl_req: NaturalLanguageRatingRequest,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> QuoteResponse:
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "nl_rating_request")
+    return orchestrator.execute_natural_language_rating(
+        nl_req=nl_req,
+        actor=principal.email,
+        actor_role=principal.role.value,
+    )
+
+
+@api_router.post("/rating-requests/batch")
+def rate_realtime_shipment_batch(
+    shipments: List[ShipmentRequestInput],
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Real-Time Evaluation Endpoint: Rate an arbitrary batch of unseen shipments in one call."""
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "batch_rating_request")
+    quotes = [
+        orchestrator.execute_structured_rating(
+            s,
+            actor=principal.email,
+            actor_role=principal.role.value,
+        ).model_dump(mode="json")
+        for s in shipments
+    ]
+    calculated = sum(1 for q in quotes if q["status"] == "PENDING_APPROVAL")
+    return {
+        "total_submitted": len(quotes),
+        "calculated_ready_for_approval": calculated,
+        "routed_to_exception_or_missing": len(quotes) - calculated,
+        "quotes": quotes,
+    }
+
+
+# --- 2. Quote Retrieval & Mandatory Human-in-the-Loop (HITL) Endpoints ---
+
+@api_router.get("/quotes")
+def list_quotes(
+    status_filter: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    items = repo.list_quotes(status_filter=status_filter, limit=limit)
+    return {"count": len(items), "viewer_role": principal.role.value, "quotes": items}
+
+
+@api_router.get("/quotes/{quote_id}", response_model=QuoteResponse)
+def get_quote_by_id(
+    quote_id: str,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> QuoteResponse:
+    stored = repo.get_quote(quote_id)
+    if not stored:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Quote '{quote_id}' not found.")
+    return stored[0]
+
+
+@api_router.post("/quotes/{quote_id}/approve", response_model=QuoteResponse)
+def approve_quote(
+    quote_id: str,
+    decision: ApprovalDecisionInput,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> QuoteResponse:
+    require_roles(principal, {UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "approve_quote")
+    decision.action = "APPROVE"
+    return orchestrator.apply_human_decision(
+        quote_id=quote_id,
+        decision=decision,
+        reviewer_email=decision.reviewer or principal.email,
+        reviewer_role=principal.role.value,
+    )
+
+
+@api_router.post("/quotes/{quote_id}/reject", response_model=QuoteResponse)
+def reject_quote(
+    quote_id: str,
+    decision: ApprovalDecisionInput,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> QuoteResponse:
+    require_roles(principal, {UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "reject_quote")
+    decision.action = "REJECT"
+    return orchestrator.apply_human_decision(
+        quote_id=quote_id,
+        decision=decision,
+        reviewer_email=decision.reviewer or principal.email,
+        reviewer_role=principal.role.value,
+    )
+
+
+@api_router.post("/quotes/{quote_id}/override", response_model=QuoteResponse)
+def override_quote(
+    quote_id: str,
+    decision: ApprovalDecisionInput,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> QuoteResponse:
+    require_roles(principal, {UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "override_quote")
+    decision.action = "OVERRIDE"
+    return orchestrator.apply_human_decision(
+        quote_id=quote_id,
+        decision=decision,
+        reviewer_email=decision.reviewer or principal.email,
+        reviewer_role=principal.role.value,
+    )
+
+
+@api_router.post("/quotes/{quote_id}/supply-missing-data", response_model=QuoteResponse)
+def supply_missing_data(
+    quote_id: str,
+    correction: MissingDataCorrectionInput,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> QuoteResponse:
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "supply_missing_data")
+    return orchestrator.supply_missing_data_and_rerate(
+        quote_id=quote_id,
+        correction=correction,
+        actor=principal.email,
+        actor_role=principal.role.value,
+    )
+
+
+@api_router.post("/quotes/{quote_id}/book", response_model=BookingResponse)
+def book_approved_quote(
+    quote_id: str,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> BookingResponse:
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "book_quote")
+    return orchestrator.book_quote(
+        quote_id=quote_id,
+        actor=principal.email,
+        actor_role=principal.role.value,
+    )
+
+
+# --- 3. Decision Audit Log & Chain Integrity Verification ---
+
+@api_router.get("/decision-logs")
+def get_decision_logs(
+    quote_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=80, ge=1, le=300),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    logs = repo.list_decision_logs(quote_id=quote_id, limit=limit)
+    # Verify cryptographic hash integrity on each entry
+    chain_valid = True
+    for entry in logs:
+        recomputed = compute_audit_hash(
+            entry["prev_hash"],
+            {
+                "log_id": entry["log_id"],
+                "quote_id": entry["quote_id"],
+                "shipment_id": entry["shipment_id"],
+                "actor": entry["actor"],
+                "actor_role": entry["actor_role"],
+                "event_type": entry["event_type"],
+                "previous_status": entry["previous_status"],
+                "new_status": entry["new_status"],
+                "tariff_version": entry["tariff_version"],
+                "rules_invoked": entry["rules_invoked"],
+                "timestamp": entry["timestamp"],
+            },
+        )
+        if recomputed != entry["record_hash"]:
+            chain_valid = False
+            break
+    return {"count": len(logs), "hash_chain_verified": chain_valid, "logs": logs}
+
+
+# --- 4. Reference Data, Demo Presets & Real-Time Evaluation Admin Uploads ---
+
+@api_router.get("/reference-data")
+def get_reference_data(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    settings = get_settings()
+    demo_shipments = json.loads((settings.data_dir / "shipments.json").read_text(encoding="utf-8"))
+    nl_presets = json.loads((settings.data_dir / "natural_language_requests.json").read_text(encoding="utf-8"))
+    return {
+        "data_version_tag": repo.data_version_tag,
+        "customers": repo.list_customers(),
+        "tariffs": repo.list_tariffs(),
+        "zones": repo.list_zones(),
+        "fuel_index": repo.get_active_fuel_index(),
+        "accessorial_rules": repo.get_accessorial_rules(),
+        "demo_shipments": demo_shipments,
+        "nl_presets": nl_presets,
+    }
+
+
+@api_router.post("/admin/upload/tariffs")
+async def upload_realtime_tariffs(
+    file: UploadFile = File(...),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    require_roles(principal, {UserRole.ADMIN}, "upload_tariffs")
+    raw_bytes = await file.read()
+    payload = json.loads(raw_bytes.decode("utf-8"))
+    tariffs_list = payload if isinstance(payload, list) else [payload]
+    return repo.upsert_tariffs_realtime(tariffs_list)
+
+
+@api_router.post("/admin/upload/zones")
+async def upload_realtime_zones(
+    file: UploadFile = File(...),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    require_roles(principal, {UserRole.ADMIN}, "upload_zones")
+    raw_bytes = await file.read()
+    return repo.replace_zones_from_csv_text(raw_bytes.decode("utf-8"))
+
+
+@api_router.post("/admin/upload/fuel")
+async def upload_realtime_fuel(
+    file: UploadFile = File(...),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    require_roles(principal, {UserRole.ADMIN}, "upload_fuel")
+    raw_bytes = await file.read()
+    payload = json.loads(raw_bytes.decode("utf-8"))
+    return repo.upsert_fuel_realtime(payload)
+
+
+@api_router.post("/admin/reset-seed")
+def reset_reference_seed(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    require_roles(principal, {UserRole.ADMIN}, "reset_seed")
+    counts = init_and_seed_db(force_reload=True)
+    flushed = repo.bump_data_version()
+    return {"reseeded": counts, **flushed}
+
+
+# --- 5. Evaluation Benchmark & Observability / Governance Telemetry ---
+
+@api_router.post("/evaluation/run-benchmark")
+def run_benchmark_suite(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    return evaluation_service.run_full_benchmark()
+
+
+@api_router.get("/adk/info")
+def get_google_adk_agent_info() -> Dict[str, Any]:
+    """Inspect native Google Agent Development Kit (ADK) agent & registered deterministic tools."""
+    return get_adk_metadata()
+
+
+@api_router.post("/admin/gcs-sync")
+def sync_reference_files_to_gcs(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    require_roles(principal, {UserRole.ADMIN}, "gcs_sync")
+    return gcs_service.sync_reference_data_to_gcs()
+
+
+@api_router.get("/observability/telemetry")
+def get_observability_telemetry(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    settings = get_settings()
+    return {
+        "agent_platform": {
+            "build": {
+                "orchestrator": "LangGraph StateGraph + Native Google ADK (google-adk)",
+                "adk_agent": get_adk_metadata(),
+                "llm_fast_model": settings.gemini_fast_model,
+                "llm_reasoning_model": settings.gemini_reasoning_model,
+                "embedding_model": f"{settings.gemini_embedding_model} / text-embedding-005",
+                "live_gemini_connected": gemini_service.is_live_gemini_configured,
+                "authoritative_math_engine": "DeterministicRatingEngine (Python)",
+                "protocols": ["REST/OpenAPI", "MCP (JSON-RPC 2.0)", "Google A2A (/.well-known/agent.json)"],
+            },
+            "scale": {
+                "runtime": "Cloud Run Stateless Containers + Cloud SQL / SQLite Pool",
+                "gcs_bucket_enabled": gcs_service.enabled,
+                "cache": cache_registry.all_stats(),
+                "data_version_tag": repo.data_version_tag,
+            },
+            "govern": {
+                "model_armor_enabled": True,
+                "pii_redaction_enabled": True,
+                "zero_llm_arithmetic_policy": True,
+                "mandatory_hitl_approval": True,
+                "rbac_roles": [r.value for r in UserRole],
+                "audit_log_integrity": "SHA-256 Tamper-Evident Hash Chain",
+            },
+        },
+        "telemetry": telemetry.snapshot(),
+    }

@@ -1,0 +1,50 @@
+[
+  {
+    "approval_id": "APR-2001",
+    "quote_id": "QUOTE-2001",
+    "shipment_id": "SHP-2001",
+    "reviewer": "rating.specialist@example.com",
+    "action": "APPROVED",
+    "comment": "Standard shipment. Tariff evidence verified.",
+    "override_applied": false,
+    "timestamp": "2025-01-15T09:30:00Z"
+  },
+  {
+    "approval_id": "APR-2002",
+    "quote_id": "QUOTE-2006",
+    "shipment_id": "SHP-2006",
+    "reviewer": "rating.specialist@example.com",
+    "action": "APPROVED",
+    "comment": "Oversize charge reviewed and accepted.",
+    "override_applied": false,
+    "timestamp": "2025-01-15T09:35:00Z"
+  },
+  {
+    "approval_id": "APR-2003",
+    "quote_id": "QUOTE-2010",
+    "shipment_id": "SHP-2010",
+    "reviewer": "rating.manager@example.com",
+    "action": "OVERRIDDEN",
+    "comment": "Customer has a temporary oversize exemption.",
+    "override_applied": true,
+    "overrides": [
+      {
+        "field": "oversize_charge",
+        "original_value": 15.00,
+        "new_value": 0.00,
+        "reason": "Temporary customer contract exemption"
+      }
+    ],
+    "timestamp": "2025-01-15T09:40:00Z"
+  },
+  {
+    "approval_id": "APR-2004",
+    "quote_id": "QUOTE-2011",
+    "shipment_id": "SHP-2011",
+    "reviewer": "rating.specialist@example.com",
+    "action": "REJECTED",
+    "comment": "Dangerous goods rating is outside the configured tariff scope.",
+    "override_applied": false,
+    "timestamp": "2025-01-15T09:45:00Z"
+  }
+]

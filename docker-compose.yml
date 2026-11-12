@@ -1,0 +1,21 @@
+services:
+  shipment-rating-agent:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - ENVIRONMENT=development
+      - DATABASE_URL=postgresql+psycopg2://rating_user:rating_pass@postgres:5432/shipment_rating
+      - GEMINI_FAST_MODEL=gemini-2.5-flash
+      - GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=rating_user
+      - POSTGRES_PASSWORD=rating_pass
+      - POSTGRES_DB=shipment_rating
+    ports:
+      - "5432:5432"

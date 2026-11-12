@@ -1,0 +1,16 @@
+# Ignore bulky local files during 'gcloud builds submit' for fast (<5s) uploads
+.git/
+.gitignore
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.idea/
+.vscode/
+.env
+*.db
+*.sqlite3
+Shipment-functional-techincal-PPT-Documents/
+
+

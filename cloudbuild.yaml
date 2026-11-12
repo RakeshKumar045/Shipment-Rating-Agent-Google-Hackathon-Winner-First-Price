@@ -1,0 +1,85 @@
+# ==============================================================================
+# Google Cloud Build Automated CI/CD Pipeline (Triggered automatically on master)
+#
+# Pipeline Stages:
+#   Stage 1: Automated Quality Gate — Run 9 Pytest Suites & 36-Case Benchmark ($0.00 variance)
+#   Stage 2: Container Build & Push — Build Docker image & push to GCP Artifact Registry
+#   Stage 3: Zero-Downtime Cloud Run Deploy — Update live Cloud Run service (Frontend + Backend)
+#   Stage 4: Post-Deploy Smoke Check — Verify live HTTPS /api/v1/health == 200 OK
+# ==============================================================================
+
+serviceAccount: "projects/$PROJECT_ID/serviceAccounts/${_BUILD_SA_EMAIL}"
+
+steps:
+  # Stage 1: Run Unit, HITL, Security & 36-Scenario Benchmark Suite
+  - name: "python:3.12-slim"
+    id: "1-pytest-and-benchmark-gate"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        echo "=== [Stage 1/4] Running Pytest & 36-Case Benchmark Quality Gate ==="
+        pip install --no-cache-dir -r requirements.txt
+        pytest -v
+
+  # Stage 2: Build & Push Docker Image to Google Artifact Registry
+  - name: "gcr.io/cloud-builders/docker"
+    id: "2-build-and-push-artifact-registry"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        IMAGE="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE_NAME}"
+        echo "=== [Stage 2/4] Building & Pushing $$IMAGE:$BUILD_ID ==="
+        docker build -t "$$IMAGE:$BUILD_ID" -t "$$IMAGE:latest" .
+        docker push --all-tags "$$IMAGE"
+
+  # Stage 3: Zero-Downtime Deploy to Google Cloud Run (Preserves public access & Vertex AI SA)
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    id: "3-deploy-to-cloud-run"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        if [ "${_AUTO_DEPLOY_CLOUD_RUN}" != "true" ]; then
+          echo "=== [Stage 3/4] Skipping in-build deploy (_AUTO_DEPLOY_CLOUD_RUN=false) ==="
+          exit 0
+        fi
+        IMAGE="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE_NAME}:$BUILD_ID"
+        echo "=== [Stage 3/4] Zero-Downtime Deploy to Cloud Run (${_SERVICE_NAME} / ${_REGION}) ==="
+        gcloud run deploy "${_SERVICE_NAME}" \
+          --image="$$IMAGE" \
+          --region="${_REGION}" \
+          --platform=managed \
+          --service-account="${_RUNTIME_SA_EMAIL}" \
+          --memory=1Gi \
+          --cpu=1 \
+          --set-env-vars="ENVIRONMENT=production,USE_VERTEX_AI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=${_REGION},GCS_BUCKET_NAME=$PROJECT_ID-shipment-rating-data,GEMINI_FAST_MODEL=gemini-2.5-flash,GEMINI_REASONING_MODEL=gemini-2.5-pro,GEMINI_EMBEDDING_MODEL=text-embedding-005" \
+          --project="$PROJECT_ID"
+
+  # Stage 4: Post-Deploy Live HTTPS Smoke Check
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    id: "4-post-deploy-smoke-test"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        if [ "${_AUTO_DEPLOY_CLOUD_RUN}" != "true" ]; then
+          exit 0
+        fi
+        SERVICE_URL=$$(gcloud run services describe "${_SERVICE_NAME}" --region="${_REGION}" --project="$PROJECT_ID" --format="value(status.url)")
+        echo "=== [Stage 4/4] Verifying Live Public HTTPS Health Endpoint: $$SERVICE_URL/api/v1/health ==="
+        curl -fsSL "$$SERVICE_URL/api/v1/health"
+        echo ""
+        echo "CI/CD PIPELINE COMPLETE! Live URL: $$SERVICE_URL"
+
+substitutions:
+  _REGION: "us-central1"
+  _REPO: "shipment-rating"
+  _SERVICE_NAME: "shipment-rating-agent"
+  _BUILD_SA_EMAIL: "dev-subha@poc-z-in2400409.iam.gserviceaccount.com"
+  _RUNTIME_SA_EMAIL: "828994036889-compute@developer.gserviceaccount.com"
+  _AUTO_DEPLOY_CLOUD_RUN: "true"
+
+options:
+  logging: CLOUD_LOGGING_ONLY

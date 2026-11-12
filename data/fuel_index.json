@@ -1,0 +1,8 @@
+{
+  "fuel_index_id": "FUEL-2025-W01",
+  "effective_date": "2025-01-01",
+  "fuel_percentage": 18.5,
+  "currency": "USD",
+  "source": "Synthetic fuel index for hackathon",
+  "rule_id": "FUEL-2025-W01"
+}

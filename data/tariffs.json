@@ -1,0 +1,146 @@
+[
+  {
+    "tariff_id": "TARIFF-CUST001-V3",
+    "customer_id": "CUST-001",
+    "version": "V3",
+    "effective_from": "2025-01-01",
+    "effective_to": "2027-12-31",
+    "currency": "USD",
+    "service_level": "STANDARD",
+    "dimensional_divisor": 139,
+    "rounding_rule": "CEILING",
+    "discount_percentage": 5.0,
+    "minimum_charge": 18.0,
+    "fuel_applicable": true,
+    "weight_breaks": [
+      {
+        "weight_from_lb": 0,
+        "weight_to_lb": 5,
+        "zone_rates": {
+          "1": 10.00,
+          "2": 12.00,
+          "3": 15.00
+        },
+        "rule_id": "RATE-W0-5"
+      },
+      {
+        "weight_from_lb": 5.01,
+        "weight_to_lb": 10,
+        "zone_rates": {
+          "1": 14.00,
+          "2": 17.00,
+          "3": 21.00
+        },
+        "rule_id": "RATE-W5-10"
+      },
+      {
+        "weight_from_lb": 10.01,
+        "weight_to_lb": 20,
+        "zone_rates": {
+          "1": 20.00,
+          "2": 25.00,
+          "3": 30.00
+        },
+        "rule_id": "RATE-W10-20"
+      },
+      {
+        "weight_from_lb": 20.01,
+        "weight_to_lb": 50,
+        "zone_rates": {
+          "1": 35.00,
+          "2": 42.00,
+          "3": 50.00
+        },
+        "rule_id": "RATE-W20-50"
+      },
+      {
+        "weight_from_lb": 50.01,
+        "weight_to_lb": 150,
+        "zone_rates": {
+          "1": 65.00,
+          "2": 75.00,
+          "3": 85.00
+        },
+        "rule_id": "RATE-W50-150"
+      }
+    ]
+  },
+  {
+    "tariff_id": "TARIFF-CUST002-V1",
+    "customer_id": "CUST-002",
+    "version": "V1",
+    "effective_from": "2025-01-01",
+    "effective_to": "2027-12-31",
+    "currency": "USD",
+    "service_level": "STANDARD",
+    "dimensional_divisor": 139,
+    "rounding_rule": "CEILING",
+    "discount_percentage": 8.0,
+    "minimum_charge": 20.0,
+    "fuel_applicable": true,
+    "weight_breaks": [
+      {
+        "weight_from_lb": 0,
+        "weight_to_lb": 10,
+        "zone_rates": { "1": 12.00, "2": 15.00, "3": 19.00 },
+        "rule_id": "C2-RATE-W0-10"
+      },
+      {
+        "weight_from_lb": 10.01,
+        "weight_to_lb": 50,
+        "zone_rates": { "1": 28.00, "2": 36.00, "3": 44.00 },
+        "rule_id": "C2-RATE-W10-50"
+      },
+      {
+        "weight_from_lb": 50.01,
+        "weight_to_lb": 150,
+        "zone_rates": { "1": 58.00, "2": 68.00, "3": 78.00 },
+        "rule_id": "C2-RATE-W50-150"
+      }
+    ]
+  },
+  {
+    "tariff_id": "TARIFF-CONFLICT-A",
+    "customer_id": "CUST-004",
+    "version": "V1-PROMO",
+    "effective_from": "2025-01-01",
+    "effective_to": "2027-12-31",
+    "currency": "USD",
+    "service_level": "STANDARD",
+    "dimensional_divisor": 139,
+    "rounding_rule": "CEILING",
+    "discount_percentage": 10.0,
+    "minimum_charge": 15.0,
+    "fuel_applicable": true,
+    "weight_breaks": [
+      {
+        "weight_from_lb": 0,
+        "weight_to_lb": 50,
+        "zone_rates": { "1": 20.00, "2": 25.00, "3": 30.00 },
+        "rule_id": "CONF-A-W0-50"
+      }
+    ]
+  },
+  {
+    "tariff_id": "TARIFF-CONFLICT-B",
+    "customer_id": "CUST-004",
+    "version": "V1-CONTRACT",
+    "effective_from": "2025-06-01",
+    "effective_to": "2027-12-31",
+    "currency": "USD",
+    "service_level": "STANDARD",
+    "dimensional_divisor": 139,
+    "rounding_rule": "CEILING",
+    "discount_percentage": 5.0,
+    "minimum_charge": 18.0,
+    "fuel_applicable": true,
+    "weight_breaks": [
+      {
+        "weight_from_lb": 0,
+        "weight_to_lb": 50,
+        "zone_rates": { "1": 22.00, "2": 28.00, "3": 34.00 },
+        "rule_id": "CONF-B-W0-50"
+      }
+    ]
+  }
+]

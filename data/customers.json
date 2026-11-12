@@ -1,0 +1,34 @@
+[
+  {
+    "customer_id": "CUST-001",
+    "customer_name": "Acme Retail Corporation",
+    "currency": "USD",
+    "active": true,
+    "default_service_level": "STANDARD",
+    "tariff_id": "TARIFF-CUST001-V3"
+  },
+  {
+    "customer_id": "CUST-002",
+    "customer_name": "Northwind Electronics",
+    "currency": "USD",
+    "active": true,
+    "default_service_level": "STANDARD",
+    "tariff_id": "TARIFF-CUST002-V1"
+  },
+  {
+    "customer_id": "CUST-003",
+    "customer_name": "Inactive Demo Customer",
+    "currency": "USD",
+    "active": false,
+    "default_service_level": "STANDARD",
+    "tariff_id": null
+  },
+  {
+    "customer_id": "CUST-004",
+    "customer_name": "Contoso Logistics (Conflicting Tariff Demo)",
+    "currency": "USD",
+    "active": true,
+    "default_service_level": "STANDARD",
+    "tariff_id": "TARIFF-CONFLICT-A"
+  }
+]

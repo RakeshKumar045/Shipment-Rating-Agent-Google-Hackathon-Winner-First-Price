@@ -1,0 +1,44 @@
+[
+  {
+    "case_id": "TARIFF-EXC-001",
+    "shipment_id": "SHP-2012",
+    "exception_type": "MANUAL_TARIFF_OVERRIDE",
+    "description": "User selected an older tariff version.",
+    "expected_action": "HUMAN_REVIEW_REQUIRED"
+  },
+  {
+    "case_id": "TARIFF-EXC-002",
+    "shipment_id": "SHP-1012",
+    "exception_type": "TARIFF_NOT_FOUND",
+    "description": "Customer has no active tariff.",
+    "expected_action": "HUMAN_REVIEW_REQUIRED"
+  },
+  {
+    "case_id": "TARIFF-EXC-003",
+    "shipment_id": "SHP-2011",
+    "exception_type": "UNSUPPORTED_COMMODITY",
+    "description": "Dangerous goods are outside the hackathon rating scope.",
+    "expected_action": "HUMAN_REVIEW_REQUIRED"
+  },
+  {
+    "case_id": "TARIFF-EXC-004",
+    "shipment_id": "SHP-1010",
+    "exception_type": "ZONE_NOT_FOUND",
+    "description": "Origin postal-code prefix does not exist in the zone table.",
+    "expected_action": "HUMAN_REVIEW_REQUIRED"
+  },
+  {
+    "case_id": "TARIFF-EXC-005",
+    "shipment_id": "SHP-1011",
+    "exception_type": "UNSUPPORTED_SERVICE_LEVEL",
+    "description": "Express service is not configured for the customer tariff.",
+    "expected_action": "HUMAN_REVIEW_REQUIRED"
+  },
+  {
+    "case_id": "TARIFF-EXC-006",
+    "shipment_id": "SHP-1003",
+    "exception_type": "OVERSIZE_REVIEW",
+    "description": "Length exceeds the oversize threshold.",
+    "expected_action": "CALCULATE_AND_REQUEST_APPROVAL"
+  }
+]

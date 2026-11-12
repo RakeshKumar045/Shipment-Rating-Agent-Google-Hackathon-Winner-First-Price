@@ -1,0 +1,176 @@
+[
+  {
+    "shipment_id": "SHP-2001",
+    "status": "PENDING_APPROVAL",
+    "zone": 1,
+    "dimensional_weight_lb": 1.55,
+    "billable_weight_lb": 2,
+    "weight_break": "0.00-5.00",
+    "base_rate": 10.00,
+    "discounted_base": 9.50,
+    "minimum_charge_applied": true,
+    "adjusted_base": 18.00,
+    "fuel_charge": 3.33,
+    "accessorial_total": 0.00,
+    "total_amount": 21.33
+  },
+  {
+    "shipment_id": "SHP-2002",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "dimensional_weight_lb": 5.04,
+    "billable_weight_lb": 6,
+    "weight_break": "5.01-10.00",
+    "base_rate": 17.00,
+    "discounted_base": 16.15,
+    "minimum_charge_applied": true,
+    "adjusted_base": 18.00,
+    "fuel_charge": 3.33,
+    "accessorial_total": 0.00,
+    "total_amount": 21.33
+  },
+  {
+    "shipment_id": "SHP-2003",
+    "status": "PENDING_APPROVAL",
+    "zone": 3,
+    "dimensional_weight_lb": 21.58,
+    "billable_weight_lb": 22,
+    "weight_break": "20.01-50.00",
+    "base_rate": 50.00,
+    "discounted_base": 47.50,
+    "adjusted_base": 47.50,
+    "fuel_charge": 8.79,
+    "accessorial_total": 0.00,
+    "total_amount": 56.29
+  },
+  {
+    "shipment_id": "SHP-2004",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "package_billable_weights_lb": [8, 12],
+    "billable_weight_lb": 20,
+    "weight_break": "10.01-20.00",
+    "base_rate": 25.00,
+    "discounted_base": 23.75,
+    "fuel_charge": 4.39,
+    "residential_charge": 5.00,
+    "accessorial_total": 5.00,
+    "total_amount": 33.14
+  },
+  {
+    "shipment_id": "SHP-2005",
+    "status": "PENDING_APPROVAL",
+    "zone": 1,
+    "dimensional_weight_lb": 12.43,
+    "billable_weight_lb": 60,
+    "weight_break": "50.01-150.00",
+    "base_rate": 65.00,
+    "discounted_base": 61.75,
+    "fuel_charge": 11.42,
+    "accessorial_total": 0.00,
+    "total_amount": 73.17
+  },
+  {
+    "shipment_id": "SHP-2006",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "dimensional_weight_lb": 22.30,
+    "billable_weight_lb": 23,
+    "weight_break": "20.01-50.00",
+    "base_rate": 42.00,
+    "discounted_base": 39.90,
+    "fuel_charge": 7.38,
+    "oversize_charge": 15.00,
+    "accessorial_total": 15.00,
+    "total_amount": 62.28,
+    "requires_human_review": true
+  },
+  {
+    "shipment_id": "SHP-2007",
+    "status": "PENDING_APPROVAL",
+    "zone": 3,
+    "dimensional_weight_lb": 0.90,
+    "billable_weight_lb": 5,
+    "weight_break": "0.00-5.00",
+    "base_rate": 15.00,
+    "discounted_base": 14.25,
+    "minimum_charge_applied": true,
+    "adjusted_base": 18.00,
+    "fuel_charge": 3.33,
+    "accessorial_total": 0.00,
+    "total_amount": 21.33
+  },
+  {
+    "shipment_id": "SHP-2008",
+    "status": "PENDING_APPROVAL",
+    "zone": 2,
+    "dimensional_weight_lb": 41.96,
+    "billable_weight_lb": 50,
+    "weight_break": "20.01-50.00",
+    "base_rate": 42.00,
+    "discounted_base": 39.90,
+    "fuel_charge": 7.38,
+    "accessorial_total": 0.00,
+    "total_amount": 47.28
+  },
+  {
+    "shipment_id": "SHP-2009",
+    "status": "PENDING_APPROVAL",
+    "normalized_actual_weight_lb": 22.05,
+    "normalized_dimensions_in": {
+      "length": 11.81,
+      "width": 7.87,
+      "height": 5.91
+    },
+    "dimensional_weight_lb": 3.95,
+    "billable_weight_lb": 23,
+    "zone": 2,
+    "weight_break": "20.01-50.00",
+    "base_rate": 42.00,
+    "discounted_base": 39.90,
+    "fuel_charge": 7.38,
+    "total_amount": 47.28
+  },
+  {
+    "shipment_id": "SHP-2010",
+    "status": "PENDING_APPROVAL",
+    "zone": 3,
+    "dimensional_weight_lb": 33.15,
+    "billable_weight_lb": 34,
+    "weight_break": "20.01-50.00",
+    "base_rate": 50.00,
+    "discounted_base": 47.50,
+    "fuel_charge": 8.79,
+    "residential_charge": 5.00,
+    "oversize_charge": 15.00,
+    "accessorial_total": 20.00,
+    "total_amount": 76.29,
+    "requires_human_review": true
+  },
+  {
+    "shipment_id": "SHP-2011",
+    "status": "HUMAN_REVIEW_REQUIRED",
+    "total_amount": null,
+    "exceptions": [
+      {
+        "type": "UNSUPPORTED_COMMODITY",
+        "field": "commodity_type",
+        "value": "DANGEROUS_GOODS",
+        "severity": "HIGH"
+      }
+    ]
+  },
+  {
+    "shipment_id": "SHP-2012",
+    "status": "HUMAN_REVIEW_REQUIRED",
+    "total_amount": null,
+    "exceptions": [
+      {
+        "type": "TARIFF_OVERRIDE",
+        "field": "customer_tariff_override",
+        "severity": "HIGH",
+        "message": "Manual tariff selection requires rating specialist approval."
+      }
+    ]
+  }
+]

@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases & runtime state
+*.db
+*.db-journal
+*.sqlite3
+
+# Secrets & local environment files (NEVER commit credentials!)
+.env
+*.pem
+*service-account*.json
+
+# IDE & OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

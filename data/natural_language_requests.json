@@ -1,0 +1,52 @@
+[
+  {
+    "request_id": "NLR-001",
+    "text": "Please rate one standard package from 10001 to 60601. It is 24 by 18 by 16 inches and weighs 42 pounds. The delivery is residential.",
+    "expected_status": "EXTRACTED",
+    "expected_shipment_id": "SHP-1001"
+  },
+  {
+    "request_id": "NLR-002",
+    "text": "Rate a shipment from New York postal code 10001 to Chicago 60601. The package is 20 inches long, 15 inches wide and weighs 18 pounds. I do not know the height yet.",
+    "expected_status": "MISSING_DATA",
+    "missing_fields": [
+      "packages[0].height_in"
+    ]
+  },
+  {
+    "request_id": "NLR-003",
+    "text": "I need a standard quote from 10001 to 94105 for a large residential carton. It is 36 x 20 x 20 inches and weighs 30 pounds.",
+    "expected_status": "EXTRACTED",
+    "expected_shipment_id": "SHP-1003"
+  },
+  {
+    "request_id": "NLR-004",
+    "text": "Please rate two packages from 10001 to 60601. The first is 10 x 10 x 10 inches and weighs 8 pounds. The second is 15 x 10 x 10 inches and weighs 12 pounds. Delivery is residential.",
+    "expected_status": "EXTRACTED",
+    "expected_shipment_id": "SHP-2004"
+  },
+  {
+    "request_id": "NLR-005",
+    "text": "Rate this shipment in metric units: origin 10001, destination 60601, package dimensions 30 cm by 20 cm by 15 cm, weight 10 kg.",
+    "expected_status": "EXTRACTED_AND_NORMALIZED",
+    "expected_shipment_id": "SHP-2009"
+  },
+  {
+    "request_id": "NLR-006",
+    "text": "Can you rate a shipment from 10001 to 60601 using Express service?",
+    "expected_status": "HUMAN_REVIEW_REQUIRED",
+    "exception": "UNSUPPORTED_SERVICE_LEVEL"
+  },
+  {
+    "request_id": "NLR-007",
+    "text": "The package is approximately 20 inches high and weighs about 10 pounds. Please estimate the shipment price.",
+    "expected_status": "MISSING_DATA",
+    "exception": "APPROXIMATE_VALUE_REQUIRES_CONFIRMATION"
+  },
+  {
+    "request_id": "NLR-008",
+    "text": "Please rate a dangerous goods shipment from 10001 to 60601.",
+    "expected_status": "HUMAN_REVIEW_REQUIRED",
+    "exception": "UNSUPPORTED_COMMODITY"
+  }
+]

@@ -1,0 +1,130 @@
+"""Google Agent Development Kit (ADK) Native Agent Implementation (`google-adk`).
+
+Provides a native Google ADK `Agent` (`root_agent`) wrapping the authoritative
+Deterministic Python Rating Engine tools so the Shipment Rating Agent can run BOTH:
+1. Inside our LangGraph + FastAPI Cloud Run Rating Workbench
+2. Inside Google ADK (`adk web` / `InMemoryRunner` / Vertex AI Agent Engine)!
+"""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any, Dict, List, Optional
+
+from app.config import get_settings
+from app.models.schemas import PackageInput, ShipmentRequestInput
+from app.services.data_repository import repo
+
+
+def lookup_zone_tool(origin_postal_code: str, destination_postal_code: str) -> Dict[str, Any]:
+    """Deterministically look up the shipping rating zone from 5-digit origin and destination postal codes."""
+    o_pref = str(origin_postal_code).strip()[:3]
+    d_pref = str(destination_postal_code).strip()[:3]
+    found = repo.lookup_zone(o_pref, d_pref)
+    if not found:
+        return {"mapped": False, "origin_prefix": o_pref, "destination_prefix": d_pref, "status": "ZONE_NOT_FOUND"}
+    return {"mapped": True, "zone": found[0], "rule_id": found[1], "origin_prefix": o_pref, "destination_prefix": d_pref}
+
+
+def retrieve_customer_tariff_tool(customer_id: str = "CUST-001", service_level: str = "STANDARD") -> Dict[str, Any]:
+    """Retrieve active versioned customer tariff, discount, minimum charge, divisor, and fuel surcharge."""
+    tariffs = repo.get_customer_tariffs(customer_id=customer_id, service_level=service_level)
+    return {
+        "customer_id": customer_id,
+        "service_level": service_level,
+        "matching_tariff_count": len(tariffs),
+        "tariffs": tariffs,
+        "active_fuel_index": repo.get_active_fuel_index(),
+    }
+
+
+def calculate_deterministic_quote_tool(
+    origin_postal_code: str,
+    destination_postal_code: str,
+    length_in: float,
+    width_in: float,
+    height_in: float,
+    actual_weight_lb: float,
+    customer_id: str = "CUST-001",
+    service_level: str = "STANDARD",
+    residential_delivery: bool = False,
+    oversize_handling: bool = False,
+) -> Dict[str, Any]:
+    """Execute authoritative deterministic Python rating rules and create a quote pending Human-in-the-Loop approval."""
+    from app.agent.workflow import orchestrator
+
+    req = ShipmentRequestInput(
+        customer_id=customer_id,
+        origin_postal_code=origin_postal_code,
+        destination_postal_code=destination_postal_code,
+        service_level=service_level,
+        residential_delivery=residential_delivery,
+        oversize_handling=oversize_handling,
+        packages=[
+            PackageInput(
+                length_in=length_in,
+                width_in=width_in,
+                height_in=height_in,
+                actual_weight_lb=actual_weight_lb,
+            )
+        ],
+    )
+    quote = orchestrator.execute_structured_rating(req, actor="google-adk-agent@gcp", actor_role="CSR")
+    return quote.model_dump(mode="json")
+
+
+def get_decision_audit_log_tool(quote_id: str) -> Dict[str, Any]:
+    """Retrieve SHA-256 hash-chained Decision Log entries for a rated quote."""
+    logs = repo.list_decision_logs(quote_id=quote_id, limit=20)
+    return {"quote_id": quote_id, "decision_logs": logs}
+
+
+ADK_SYSTEM_INSTRUCTION = """You are the Shipment Rating Agent (Team TTLH) running on Google Cloud & Vertex AI Gemini.
+STRICT OPERATING PRINCIPLES:
+1. Rules calculate; AI assists: NEVER calculate dimensional weight, discounts, fuel surcharges, or totals yourself. ALWAYS call `calculate_deterministic_quote_tool`.
+2. Missing data is never guessed: If any package dimension (length, width, height), weight, or postal code is missing or approximate, ask the user for the exact value before calling the calculation tool.
+3. Explainability: Cite every rule_id, tariff_id, tariff_version, and charge breakdown returned by the tool.
+4. Mandatory Human-in-the-Loop: Remind the user that every quote starts in `PENDING_APPROVAL` or `HUMAN_REVIEW_REQUIRED` and requires Rating Specialist approval before carrier booking.
+"""
+
+
+def create_google_adk_agent() -> Optional[Any]:
+    """Instantiate native `google.adk.agents.Agent` when `google-adk` is installed."""
+    settings = get_settings()
+    try:
+        from google.adk.agents import Agent  # type: ignore
+
+        return Agent(
+            name="shipment_rating_adk_agent",
+            model=settings.gemini_fast_model,
+            description="Authoritative pre-booking parcel & freight Shipment Rating Agent with deterministic Python tools and mandatory HITL.",
+            instruction=ADK_SYSTEM_INSTRUCTION,
+            tools=[
+                lookup_zone_tool,
+                retrieve_customer_tariff_tool,
+                calculate_deterministic_quote_tool,
+                get_decision_audit_log_tool,
+            ],
+        )
+    except Exception:
+        return None
+
+
+root_agent = create_google_adk_agent()
+
+
+def get_adk_metadata() -> Dict[str, Any]:
+    settings = get_settings()
+    return {
+        "adk_installed": root_agent is not None,
+        "agent_name": "shipment_rating_adk_agent",
+        "model": settings.gemini_fast_model,
+        "reasoning_model": settings.gemini_reasoning_model,
+        "embedding_models_supported": [settings.gemini_embedding_model, "text-embedding-005"],
+        "tools_registered": [
+            "lookup_zone_tool",
+            "retrieve_customer_tariff_tool",
+            "calculate_deterministic_quote_tool",
+            "get_decision_audit_log_tool",
+        ],
+    }

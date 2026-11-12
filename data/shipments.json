@@ -1,0 +1,262 @@
+[
+  {
+    "shipment_id": "SHP-1001",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1001-1",
+        "quantity": 1,
+        "length_in": 24,
+        "width_in": 18,
+        "height_in": 16,
+        "actual_weight_lb": 42
+      }
+    ],
+    "residential_delivery": true,
+    "oversize_handling": false,
+    "request_note": "Complete residential shipment."
+  },
+  {
+    "shipment_id": "SHP-1002",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1002-1",
+        "quantity": 1,
+        "length_in": 20,
+        "width_in": 15,
+        "height_in": null,
+        "actual_weight_lb": 18
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Height is missing."
+  },
+  {
+    "shipment_id": "SHP-1003",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "94105",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1003-1",
+        "quantity": 1,
+        "length_in": 36,
+        "width_in": 20,
+        "height_in": 20,
+        "actual_weight_lb": 30
+      }
+    ],
+    "residential_delivery": true,
+    "oversize_handling": true,
+    "request_note": "Oversize residential shipment."
+  },
+  {
+    "shipment_id": "SHP-1004",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "10002",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1004-1",
+        "quantity": 1,
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 3
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Small local shipment."
+  },
+  {
+    "shipment_id": "SHP-1005",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1005-1",
+        "quantity": 1,
+        "length_in": 5,
+        "width_in": 5,
+        "height_in": 5,
+        "actual_weight_lb": 2
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Minimum-charge scenario."
+  },
+  {
+    "shipment_id": "SHP-1006",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "30301",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1006-1",
+        "quantity": 1,
+        "length_in": 8,
+        "width_in": 8,
+        "height_in": 8,
+        "actual_weight_lb": 8
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Zone 3 shipment in the 5-10 lb break."
+  },
+  {
+    "shipment_id": "SHP-1007",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "60601",
+    "destination_postal_code": "10001",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1007-1",
+        "quantity": 1,
+        "length_in": 12,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 12
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Zone 2 shipment in the 10-20 lb break."
+  },
+  {
+    "shipment_id": "SHP-1008",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1008-1",
+        "quantity": 1,
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 10
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Exact weight-break boundary test."
+  },
+  {
+    "shipment_id": "SHP-1009",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1009-1",
+        "quantity": 1,
+        "length_in": 12,
+        "width_in": 10,
+        "height_in": 8,
+        "actual_weight_lb": 4
+      },
+      {
+        "package_id": "PKG-1009-2",
+        "quantity": 1,
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 6
+      }
+    ],
+    "residential_delivery": true,
+    "oversize_handling": false,
+    "request_note": "Multiple-package shipment."
+  },
+  {
+    "shipment_id": "SHP-1010",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "99999",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1010-1",
+        "quantity": 1,
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 5
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Origin cannot be mapped to a zone."
+  },
+  {
+    "shipment_id": "SHP-1011",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "EXPRESS",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1011-1",
+        "quantity": 1,
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 8
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Unsupported service level."
+  },
+  {
+    "shipment_id": "SHP-1012",
+    "customer_id": "CUST-999",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "commodity_type": "GENERAL",
+    "packages": [
+      {
+        "package_id": "PKG-1012-1",
+        "quantity": 1,
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 8
+      }
+    ],
+    "residential_delivery": false,
+    "oversize_handling": false,
+    "request_note": "Customer does not have an applicable tariff."
+  }
+]

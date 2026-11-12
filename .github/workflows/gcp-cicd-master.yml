@@ -1,0 +1,46 @@
+name: GCP Cloud Run CI/CD (Auto-Deploy on Merge to master)
+
+on:
+  push:
+    branches:
+      - master
+
+env:
+  PROJECT_ID: poc-z-in2400409
+  REGION: us-central1
+  SERVICE_NAME: shipment-rating-agent
+
+jobs:
+  test-build-and-deploy:
+    name: Run 36-Case Pytest Gate -> Cloud Build -> Cloud Run
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: 1. Checkout master branch
+        uses: actions/checkout@v4
+
+      - name: 2. Set up Python 3.12 & Run 36-Case Benchmark Quality Gate
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --no-cache-dir -r requirements.txt
+          pytest -v
+
+      - name: 3. Authenticate to Google Cloud (Workload Identity Federation or Secret)
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: 4. Trigger Google Cloud Build & Deploy to Cloud Run
+        uses: google-github-actions/setup-gcloud@v2
+      - run: |
+          gcloud builds submit \
+            --config="cloudbuild.yaml" \
+            --project="${PROJECT_ID}" .

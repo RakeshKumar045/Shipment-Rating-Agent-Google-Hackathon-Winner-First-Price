@@ -1,0 +1,62 @@
+[
+  {
+    "shipment_id": "INVALID-001",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "packages": [
+      {
+        "package_id": "PKG-INVALID-1",
+        "length_in": -10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 5
+      }
+    ],
+    "expected_error": "length_in must be greater than zero"
+  },
+  {
+    "shipment_id": "INVALID-002",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "packages": [
+      {
+        "package_id": "PKG-INVALID-2",
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 0
+      }
+    ],
+    "expected_error": "actual_weight_lb must be greater than zero"
+  },
+  {
+    "shipment_id": "INVALID-003",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "10001",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "packages": [],
+    "expected_error": "At least one package is required"
+  },
+  {
+    "shipment_id": "INVALID-004",
+    "customer_id": "CUST-001",
+    "origin_postal_code": "",
+    "destination_postal_code": "60601",
+    "service_level": "STANDARD",
+    "packages": [
+      {
+        "package_id": "PKG-INVALID-4",
+        "length_in": 10,
+        "width_in": 10,
+        "height_in": 10,
+        "actual_weight_lb": 5
+      }
+    ],
+    "expected_error": "origin_postal_code is required"
+  }
+]
