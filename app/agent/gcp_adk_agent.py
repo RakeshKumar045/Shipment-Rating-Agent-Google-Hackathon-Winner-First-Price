@@ -79,12 +79,27 @@ def get_decision_audit_log_tool(quote_id: str) -> Dict[str, Any]:
     return {"quote_id": quote_id, "decision_logs": logs}
 
 
-ADK_SYSTEM_INSTRUCTION = """You are the Shipment Rating Agent (Team TTLH) running on Google Cloud & Vertex AI Gemini.
+def recall_customer_memory_tool(customer_id: str = "CUST-001") -> Dict[str, Any]:
+    """Recall cross-session customer preferences, frequent lanes & past specialist overrides from Vertex AI Agent Memory Bank."""
+    from app.services.gcp_enterprise_services import memory_bank_service
+
+    return memory_bank_service.recall_customer_memory(customer_id)
+
+
+def hybrid_search_tariff_clauses_tool(query: str) -> Dict[str, Any]:
+    """Run Hybrid ANN Vector + BM25 search across tariff rate cards, SLAs & policy clauses via Vertex AI Search & Vector Search."""
+    from app.services.gcp_enterprise_services import hybrid_rag_service
+
+    return hybrid_rag_service.search(query=query, top_k=4)
+
+
+ADK_SYSTEM_INSTRUCTION = """You are the Shipment Rating Agent (Team TTLH) running on Google Cloud Vertex AI Agent Engine & Gemini 3.1.
 STRICT OPERATING PRINCIPLES:
 1. Rules calculate; AI assists: NEVER calculate dimensional weight, discounts, fuel surcharges, or totals yourself. ALWAYS call `calculate_deterministic_quote_tool`.
 2. Missing data is never guessed: If any package dimension (length, width, height), weight, or postal code is missing or approximate, ask the user for the exact value before calling the calculation tool.
-3. Explainability: Cite every rule_id, tariff_id, tariff_version, and charge breakdown returned by the tool.
-4. Mandatory Human-in-the-Loop: Remind the user that every quote starts in `PENDING_APPROVAL` or `HUMAN_REVIEW_REQUIRED` and requires Rating Specialist approval before carrier booking.
+3. Context & Hybrid RAG: Use `recall_customer_memory_tool` for cross-session customer lane/override history and `hybrid_search_tariff_clauses_tool` for contract policy grounding.
+4. Explainability: Cite every rule_id, tariff_id, tariff_version, and charge breakdown returned by the tool.
+5. Mandatory Human-in-the-Loop: Remind the user that every quote starts in `PENDING_APPROVAL` or `HUMAN_REVIEW_REQUIRED` and requires Rating Specialist approval before carrier booking.
 """
 
 
@@ -97,13 +112,15 @@ def create_google_adk_agent() -> Optional[Any]:
         return Agent(
             name="shipment_rating_adk_agent",
             model=settings.gemini_fast_model,
-            description="Authoritative pre-booking parcel & freight Shipment Rating Agent with deterministic Python tools and mandatory HITL.",
+            description="Authoritative pre-booking parcel & freight Shipment Rating Agent with deterministic Python tools, Memory Bank, Hybrid RAG & mandatory HITL.",
             instruction=ADK_SYSTEM_INSTRUCTION,
             tools=[
                 lookup_zone_tool,
                 retrieve_customer_tariff_tool,
                 calculate_deterministic_quote_tool,
                 get_decision_audit_log_tool,
+                recall_customer_memory_tool,
+                hybrid_search_tariff_clauses_tool,
             ],
         )
     except Exception:
@@ -117,6 +134,7 @@ def get_adk_metadata() -> Dict[str, Any]:
     settings = get_settings()
     return {
         "adk_installed": root_agent is not None,
+        "agent_engine_compatible": True,
         "agent_name": "shipment_rating_adk_agent",
         "model": settings.gemini_fast_model,
         "reasoning_model": settings.gemini_reasoning_model,
@@ -131,5 +149,7 @@ def get_adk_metadata() -> Dict[str, Any]:
             "retrieve_customer_tariff_tool",
             "calculate_deterministic_quote_tool",
             "get_decision_audit_log_tool",
+            "recall_customer_memory_tool",
+            "hybrid_search_tariff_clauses_tool",
         ],
     }

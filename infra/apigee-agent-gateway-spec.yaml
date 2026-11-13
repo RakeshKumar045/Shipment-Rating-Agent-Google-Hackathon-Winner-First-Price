@@ -1,0 +1,42 @@
+# Apigee X API Management & Agent Gateway Proxy Specification
+# Governs external ERP (SAP TM / Oracle OTM), MCP, and Google A2A traffic into Cloud Run.
+openapi: 3.0.3
+info:
+  title: Shipment Rating Agent — Apigee Enterprise & Agent Gateway
+  version: 2.1.0
+  description: >
+    Apigee API Proxy fronting the Cloud Run Shipment Rating Agent with SpikeArrest,
+    API-Key / Google OIDC verification, Secret Manager key lookup, and ERP Integration Connectors.
+servers:
+  - url: https://shipment-rating-agent-828994036889.us-central1.run.app
+x-google-management:
+  quota:
+    limits:
+      - name: erp-rating-requests-per-minute
+        metric: rating-requests
+        unit: "1/min/{project}"
+        values:
+          STANDARD: 180
+paths:
+  /api/v1/rating-requests:
+    post:
+      summary: Deterministic Shipment Rating Calculation
+      security:
+        - ApigeeApiKey: []
+      responses:
+        "200":
+          description: Rated shipment pending mandatory HITL specialist approval
+  /a2a/tasks/send:
+    post:
+      summary: Google Agent2Agent (A2A) Peer Delegation Endpoint
+      security:
+        - ApigeeApiKey: []
+      responses:
+        "200":
+          description: A2A Rating Artifact created
+components:
+  securitySchemes:
+    ApigeeApiKey:
+      type: apiKey
+      in: header
+      name: X-Apigee-Api-Key

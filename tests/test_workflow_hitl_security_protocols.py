@@ -169,8 +169,71 @@ def test_mcp_and_a2a_interoperability_endpoints():
         assert mcp.status_code == 200
         assert mcp.json()["result"]["structuredContent"]["zone"] == 2
 
-        # Native Google ADK Agent Metadata
+        # Native Google ADK Agent Metadata (6 registered tools)
         adk = client.get("/api/v1/adk/info")
         assert adk.status_code == 200
         assert adk.json()["adk_installed"] is True
         assert "calculate_deterministic_quote_tool" in adk.json()["tools_registered"]
+        assert "recall_customer_memory_tool" in adk.json()["tools_registered"]
+        assert "hybrid_search_tariff_clauses_tool" in adk.json()["tools_registered"]
+
+
+def test_gcp_20_services_secret_manager_bigquery_docai_and_simulation():
+    with TestClient(app) as client:
+        # 1. Verify all 20 Google Cloud Services inventory
+        svcs = client.get("/api/v1/gcp/services", headers={"X-User-Role": "AUDITOR"})
+        assert svcs.status_code == 200
+        assert svcs.json()["total_gcp_services"] == 20
+
+        # 2. Verify Zero-Trust Secret Manager Vault masks all secret values
+        sm = client.get("/api/v1/gcp/secret-manager/status", headers={"X-User-Role": "AUDITOR"})
+        assert sm.status_code == 200
+        sm_data = sm.json()
+        assert sm_data["zero_plaintext_env_policy"] is True
+        assert sm_data["total_managed_secrets"] == 8
+        for item in sm_data["secrets"]:
+            assert item["masked_preview"] in ("••••••••••••", "—")
+
+        # 3. Verify BigQuery Analytics Warehouse & Vertex AI Agent Memory Bank
+        bq = client.get("/api/v1/gcp/bigquery/analytics", headers={"X-User-Role": "AUDITOR"})
+        assert bq.status_code == 200
+        assert bq.json()["llm_math_variance_usd"] == 0.0
+
+        mem = client.get("/api/v1/gcp/memory-bank/CUST-001", headers={"X-User-Role": "CSR"})
+        assert mem.status_code == 200
+        assert mem.json()["customer_id"] == "CUST-001"
+
+        # 4. Verify Vertex AI Search & Vector Search (Hybrid ANN + BM25)
+        vec = client.get("/api/v1/gcp/vector-search?query=minimum+charge+floor+after+discount")
+        assert vec.status_code == 200
+        assert len(vec.json()["results"]) >= 1
+
+        # 5. Verify Google Document AI BOL Parser
+        bol_bytes = (
+            b"Bill of Lading BOL-500: Ship 1 standard carton from 10001 to 60601, "
+            b"dimensions 24x18x16 inches, weight 42 lbs, residential delivery."
+        )
+        doc_resp = client.post(
+            "/api/v1/gcp/document-ai/parse",
+            headers={"X-User-Role": "CSR"},
+            files={"file": ("sample_bol.txt", bol_bytes, "text/plain")},
+        )
+        assert doc_resp.status_code == 200
+        assert doc_resp.json()["service"] == "Google Cloud Document AI"
+
+        # 6. Verify Model Garden, Agent Trajectory Simulation, A2A Registry & Cloud Armor WAF
+        mg = client.get("/api/v1/gcp/model-garden")
+        assert mg.status_code == 200
+        assert len(mg.json()["models"]) >= 4
+
+        sim = client.post("/api/v1/gcp/agent-simulation")
+        assert sim.status_code == 200
+        assert sim.json()["overall_passed"] is True
+        assert sim.json()["llm_math_hallucination_rate_pct"] == 0.0
+
+        reg = client.get("/a2a/registry")
+        assert reg.status_code == 200
+        assert reg.json()["primary_agent"]["capabilities"]["agentRegistryPublished"] is True
+
+        waf = client.get("/api/v1/quotes?status_filter=<script>alert(1)</script>")
+        assert waf.status_code == 403

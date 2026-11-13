@@ -192,6 +192,25 @@ function applyNlPreset() {
   if (val) document.getElementById("nlTextInput").value = val;
 }
 
+async function parseBolWithDocumentAi() {
+  const fileEl = document.getElementById("docAiFileInput");
+  if (!fileEl || !fileEl.files.length) {
+    return showToast("Select a PDF, TXT, CSV, or BOL file first to parse via Document AI.", true);
+  }
+  const formData = new FormData();
+  formData.append("file", fileEl.files[0]);
+  try {
+    const res = await apiFetch("/api/v1/gcp/document-ai/parse", {
+      method: "POST",
+      body: formData,
+    });
+    document.getElementById("nlTextInput").value = res.extracted_text_preview || JSON.stringify(res.structured_shipment_fields);
+    showToast(`Document AI (${res.parser_backend}) parsed '${res.filename}' — click Calculate Rating!`);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
 // --- Render Customer Quote, Route Visualizer, Cost Bar & HITL Controls ---
 function renderQuote(q, inputHint = null) {
   currentQuote = q;
@@ -651,6 +670,28 @@ async function loadTelemetry() {
     </div>
   `;
 
+  // Render the 20 Google Cloud Services Live Architecture Inventory
+  const gcpInv = p.gcp_20_services || { total_gcp_services: 20, services: [] };
+  const countBadge = document.getElementById("gcpServiceCountBadge");
+  if (countBadge) {
+    countBadge.textContent = `🏆 ${gcpInv.total_gcp_services} GCP SERVICES INTEGRATED`;
+  }
+  const svcBody = document.getElementById("gcpServicesTableBody");
+  if (svcBody) {
+    svcBody.innerHTML = (gcpInv.services || [])
+      .map(
+        (s) => `
+        <tr>
+          <td><strong>${s.id}</strong></td>
+          <td><strong>${escapeAttrHtml(s.service)}</strong><br/><small class="muted">${escapeAttrHtml(s.gcp_api)}</small></td>
+          <td><span class="attr-chip"><b>${escapeAttrHtml(s.layer)}</b></span></td>
+          <td>${escapeAttrHtml(s.role)}</td>
+          <td><span class="status-badge status-approved">${escapeAttrHtml(s.status)}</span></td>
+        </tr>`
+      )
+      .join("");
+  }
+
   document.getElementById("tracesTableBody").innerHTML = (t.recent_traces || [])
     .map(
       (sp) => `
@@ -665,8 +706,40 @@ async function loadTelemetry() {
     .join("");
 }
 
+async function inspectSecretManagerVault() {
+  const res = await apiFetch("/api/v1/gcp/secret-manager/status");
+  document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(res, null, 2);
+}
+
+async function inspectBigQueryAnalytics() {
+  const res = await apiFetch("/api/v1/gcp/bigquery/analytics");
+  document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(res, null, 2);
+}
+
+async function inspectAgentMemoryBank() {
+  const res = await apiFetch("/api/v1/gcp/memory-bank/CUST-001");
+  document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(res, null, 2);
+}
+
+async function inspectHybridVectorSearch() {
+  const res = await apiFetch("/api/v1/gcp/vector-search?query=minimum+charge+floor+discount+residential+oversize");
+  document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(res, null, 2);
+}
+
+async function inspectModelGarden() {
+  const res = await apiFetch("/api/v1/gcp/model-garden");
+  document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(res, null, 2);
+}
+
+async function runAgentSimulationConsole() {
+  showToast("Running Vertex AI Agent Trajectory & Guardrail Simulation...");
+  const res = await apiFetch("/api/v1/gcp/agent-simulation", { method: "POST" });
+  document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(res, null, 2);
+  loadTelemetry();
+}
+
 async function inspectA2AAgentCard() {
-  const card = await apiFetch("/.well-known/agent.json");
+  const card = await apiFetch("/a2a/registry");
   document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(card, null, 2);
 }
 

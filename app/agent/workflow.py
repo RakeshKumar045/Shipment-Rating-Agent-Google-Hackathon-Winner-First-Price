@@ -412,7 +412,7 @@ class RatingWorkflowOrchestrator:
         if bd and bd.get("zone_rule_id") and bd["zone_rule_id"] not in rules_used:
             rules_used.insert(0, bd["zone_rule_id"])
 
-        repo.append_decision_log(
+        log_entry = repo.append_decision_log(
             quote_id=quote_id,
             shipment_id=shipment_id,
             actor=actor,
@@ -428,6 +428,23 @@ class RatingWorkflowOrchestrator:
                 "exceptions": [e.model_dump(mode="json") for e in quote_resp.exceptions],
             },
         )
+        # Update Vertex AI Agent Memory Bank & stream audit event to BigQuery Warehouse
+        try:
+            from app.services.gcp_enterprise_services import bigquery_warehouse, memory_bank_service
+
+            memory_bank_service.record_quote_episode(
+                customer_id=quote_resp.customer_id,
+                origin_postal=norm_ship.get("origin_postal_code"),
+                dest_postal=norm_ship.get("destination_postal_code"),
+                service_level=str(norm_ship.get("service_level") or "STANDARD"),
+                status=status_enum.value,
+                total_amount=quote_resp.total_amount,
+                actor=actor,
+            )
+            bigquery_warehouse.stream_decision_event(log_entry)
+        except Exception:
+            pass
+
         log_structured(
             "INFO",
             f"Processed shipment {shipment_id} -> {status_enum.value}",
@@ -595,7 +612,7 @@ class RatingWorkflowOrchestrator:
             comment=decision.comment,
             overrides=override_records,
         )
-        repo.append_decision_log(
+        log_entry = repo.append_decision_log(
             quote_id=quote.quote_id,
             shipment_id=quote.shipment_id,
             actor=reviewer_email,
@@ -611,6 +628,19 @@ class RatingWorkflowOrchestrator:
                 "final_total_amount": quote.total_amount,
             },
         )
+        try:
+            from app.services.gcp_enterprise_services import bigquery_warehouse, memory_bank_service
+
+            if override_records:
+                memory_bank_service.record_override_memory(
+                    customer_id=quote.customer_id,
+                    quote_id=quote.quote_id,
+                    overrides=override_records,
+                    reviewer=reviewer_email,
+                )
+            bigquery_warehouse.stream_decision_event(log_entry)
+        except Exception:
+            pass
         return quote
 
     def supply_missing_data_and_rerate(

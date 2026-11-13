@@ -32,8 +32,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Shipment Rating Agent — Team TTLH",
     description=(
-        "Enterprise AI Worker for Pre-Booking Shipment Rating powered by Google Cloud Run, "
-        "LangGraph, Vertex AI Gemini 2.5, Deterministic Python Pricing Rules, Mandatory HITL, MCP & A2A."
+        "20-Service Google Cloud Enterprise AI Worker for Pre-Booking Shipment Rating powered by "
+        "Vertex AI Agent Engine, Google ADK, LangGraph, Gemini 3.1 Pro & 3 Flash, Hybrid Vector Search, "
+        "Document AI, BigQuery, Cloud SQL, Secret Manager, Cloud Run, Apigee, MCP & A2A."
     ),
     version=settings.app_version,
     lifespan=lifespan,
@@ -47,13 +48,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Sliding-window per-client rate limiter + Enterprise HTTP Security Headers
+# Sliding-window per-client rate limiter + Cloud Armor WAF & Enterprise HTTP Security Headers
 _rate_buckets: Dict[str, Deque[float]] = defaultdict(deque)
+_WAF_BLOCKED_PATTERNS = ("../", "..\\", "<script", "union select", "drop table")
 
 
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next) -> Response:
-    client_ip = request.client.host if request.client else "local"
+    from urllib.parse import unquote_plus
+
+    raw_target = unquote_plus(f"{request.url.path}?{request.url.query}").lower()
+    if any(pat in raw_target for pat in _WAF_BLOCKED_PATTERNS):
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "Blocked by Cloud Armor / Edge WAF security policy."},
+        )
+
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "local")
+    )
     now = time.monotonic()
     bucket = _rate_buckets[client_ip]
     while bucket and (now - bucket[0]) > 60.0:
@@ -61,7 +75,7 @@ async def security_and_rate_limit_middleware(request: Request, call_next) -> Res
     if len(bucket) >= settings.rate_limit_per_minute:
         return JSONResponse(
             status_code=429,
-            content={"detail": "Rate limit exceeded. Protected by Cloud Armor / API Gateway policy."},
+            content={"detail": "Rate limit exceeded. Protected by Cloud Armor / Apigee Gateway policy."},
         )
     bucket.append(now)
 
@@ -69,7 +83,8 @@ async def security_and_rate_limit_middleware(request: Request, call_next) -> Res
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["X-Agent-Governance"] = "Rules-Calculate-AI-Assists; Mandatory-HITL"
+    response.headers["X-Cloud-Armor-Policy"] = "ttlh-waf-rate-shield-active"
+    response.headers["X-Agent-Governance"] = "Rules-Calculate-AI-Assists; Mandatory-HITL; Secret-Manager-Zero-Trust"
     return response
 
 

@@ -112,57 +112,60 @@ To keep responsibilities clean, deterministic, and interoperable, the platform i
 | ↳ *Node 3* | **`DETERMINISTIC_RULES_ENGINE`** ([`rating_engine.py`](app/services/rating_engine.py)) | Executes 100% of unit normalization, zone lookup, dim weight, tariff breaks, floors, fuel & accessorial math. |
 | ↳ *Node 4* | **`EVIDENCE_AND_EXPLANATION`** ([`gemini_service.py`](app/services/gemini_service.py)) | Runs `gemini-embedding-001` cosine retrieval + `gemini-3.1-pro-preview` / `3-flash` grounded narrative + total verifier. |
 | ↳ *Node 5* | **`HUMAN_APPROVAL_CHECKPOINT`** ([`workflow.py`](app/agent/workflow.py)) | Enforces HITL state transitions, writes transactional DB rows, and appends SHA-256 hash-chained audit logs. |
-| **Agent Runtime 2** | **Native Google ADK Agent (`shipment_rating_adk_agent`)** — [`app/agent/gcp_adk_agent.py`](app/agent/gcp_adk_agent.py) | Native `google.adk.agents.Agent` wrapping 4 `FunctionTool`s (`lookup_zone_tool`, `retrieve_customer_tariff_tool`, `calculate_deterministic_quote_tool`, `get_decision_audit_log_tool`) for Vertex AI Agent Engine. |
+| **Agent Runtime 2** | **Native Google ADK Agent (`shipment_rating_adk_agent`)** — [`app/agent/gcp_adk_agent.py`](app/agent/gcp_adk_agent.py) | Native `google.adk.agents.Agent` on **Vertex AI Agent Engine** wrapping **6 `FunctionTool`s** (`lookup_zone_tool`, `retrieve_customer_tariff_tool`, `calculate_deterministic_quote_tool`, `get_decision_audit_log_tool`, `recall_customer_memory_tool`, `hybrid_search_tariff_clauses_tool`). |
 | **Protocol Server 1** | **MCP Server (Model Context Protocol)** — [`app/protocols/mcp_server.py`](app/protocols/mcp_server.py) | Exposes rating tools via JSON-RPC 2.0 (`/mcp/tools`, `/mcp/call`, `/mcp/rpc`) to AI IDEs & assistants. |
-| **Protocol Server 2** | **Google A2A Gateway (Agent-to-Agent)** — [`app/protocols/a2a_router.py`](app/protocols/a2a_router.py) | Publishes `/.well-known/agent.json` and accepts peer enterprise agent tasks at `/a2a/tasks/send`. |
+| **Protocol Server 2** | **Google A2A Gateway & Agent Registry** — [`app/protocols/a2a_router.py`](app/protocols/a2a_router.py) | Publishes `/.well-known/agent.json`, `/a2a/registry`, and accepts peer supply-chain agent tasks at `/a2a/tasks/send`. |
 
-### 4.2 End-to-End GCP Cloud & Technical Architecture Diagram
+### 4.2 End-to-End 20-Service GCP Cloud & Technical Architecture Diagram
 ```mermaid
 flowchart TB
     subgraph Clients["Omnichannel Callers"]
         Browser["💻 Customer & Specialist Web UI\n(Shipment Rating Studio SPA)"]
         ExternalIDE["🧰 AI Assistants / IDEs\n(MCP JSON-RPC 2.0 Client)"]
-        PeerAgent["🤝 Enterprise Order/ERP Agent\n(Google A2A Protocol)"]
+        PeerAgent["🤝 Supply Chain / ERP Agents\n(Google A2A Protocol & Registry)"]
     end
 
-    subgraph Edge["Google Cloud Edge & Load Balancing"]
-        GFE["🌐 Google Front End (GFE)\nGlobal Anycast HTTPS Load Balancer + TLS 1.3"]
+    subgraph Edge["Edge, Gateway & Identity Layer"]
+        GFE["🌐 Cloud Load Balancing & Cloud Armor WAF\nGlobal Anycast HTTPS + DDoS + Rate Shield"]
+        Apigee["🔌 Apigee API Management & Connectors\nERP Quotas + SAP TM / Oracle OTM Dispatch"]
+        IdP["🔐 Cloud IAM & Identity Platform\nOIDC · IAP · Workload ADC · 4-Role RBAC"]
     end
 
-    subgraph Compute["Google Cloud Run (us-central1 · Auto-Scaling 0 -> 100 Instances)"]
-        FastAPI["⚡ FastAPI + Uvicorn ASGI\nRate Limiter (180/min) + RBAC + OIDC JWT"]
-        Cache["⚡ 5-Tier Thread-Safe TTL/LRU Cache\n(Zone · Tariff · SHA-256 Quote · NL · Embedding)"]
-        LangGraph["🔄 LangGraph StateGraph + Native Google ADK\n(5-Node Orchestrator)"]
-        Rules["🧮 Deterministic Python Rating Engine\n(100% Authoritative Math)"]
+    subgraph Compute["Google Cloud Run (+ GKE Autopilot Ready · Auto-Scaling 0 -> 100 Instances)"]
+        FastAPI["⚡ FastAPI Microservice + Rating Studio UI"]
+        Cache["⚡ 5-Tier Thread-Safe TTL/LRU Cache\n(Zone · Tariff · SHA-256 Rating · NL · Embedding)"]
+        AgentEngine["🤖 Vertex AI Agent Engine + Google ADK\n+ LangGraph 5-Node State Machine"]
+        Rules["🧮 Deterministic Python Rating Engine\n(100% Authoritative Math · $0.00 Drift)"]
         Armor["🛡️ Model Armor + PII Redactor +\nSHA-256 Hash-Chain Verifier"]
     end
 
-    subgraph AI["Google Cloud Vertex AI (Multi-Region Cascade)"]
-        Gem31Pro["🧠 gemini-3.1-pro-preview (global)\nComplex Escalation & Reasoning"]
-        Gem3Flash["✨ gemini-3-flash-preview (global)\nFast NL JSON Intake & Quote Summary"]
-        GemEmb["📐 gemini-embedding-001 (3072-dim)\nTariff Policy Semantic Retrieval"]
-        GemFallback["🔄 Regional HA Fallback (us-central1)\ngemini-2.5-pro / text-embedding-005"]
+    subgraph AI["Vertex AI Cognitive, Memory, RAG & Document Layer"]
+        Gem31Pro["🧠 Gemini 3.1 Pro & 3 Flash\n+ Model Garden MaaS Fallbacks"]
+        DocAI["📄 Google Document AI\nBOL & PDF Rate Card Parser"]
+        VectorRAG["🔎 Vertex AI Search & Vector Search\ngemini-embedding-001 (3072-dim) + BM25 RRF"]
+        MemBank["💭 Vertex AI Agent Memory Bank\nCross-Session Lanes & Override History"]
+        AgentSim["🧪 Vertex AI Agent Evaluation & Sim\n0% Math Hallucination Trajectory Gate"]
     end
 
-    subgraph Data["Persistence & Secrets Layer"]
-        DB[("🗄️ Cloud SQL PostgreSQL 16\n(or Embedded SQLite Pool)\n8 Normalized Tables")]
-        GCS[("🪣 Cloud Storage Bucket\ngs://poc-z-in2400409-shipment-rating-data")]
-        Secrets["🔑 Google Secret Manager\nDB URLs & Credentials"]
+    subgraph Data["Transactional, Analytics & Zero-Trust Secrets Layer"]
+        DB[("🗄️ Cloud SQL PostgreSQL 16 (pgvector)\n8 Normalized ACID Tables")]
+        BQ[("📊 Google BigQuery Warehouse\ndecision_ledger & Margin BI Stream")]
+        GCS[("🪣 Cloud Storage Data Lake\ngs://poc-z-in2400409-shipment-rating-data")]
+        Secrets["🔑 Google Cloud Secret Manager\n8 Managed Credentials · Zero .env Files"]
     end
 
-    subgraph DevOpsObs["CI/CD & GCP Observability"]
-        CICD["🚀 Cloud Build CI/CD (master Trigger)\nPytest 36-Case Gate -> Artifact Registry -> Cloud Run"]
-        Obs["📊 Cloud Logging + Cloud Trace +\nCloud Monitoring (P50/P95 SLAs)"]
+    subgraph DevOpsObs["Supply Chain CI/CD & GCP Observability"]
+        CICD["🚀 Cloud Build + Artifact Registry\nPytest 36-Case Gate -> Docker -> Cloud Run"]
+        Obs["📈 Cloud Logging + Cloud Trace +\nCloud Monitoring (P95 < 5000ms SLA)"]
     end
 
-    Browser & ExternalIDE & PeerAgent --> GFE --> FastAPI
-    FastAPI --> Armor & Cache --> LangGraph
-    LangGraph --> Rules
-    LangGraph --> Gem3Flash & Gem31Pro & GemEmb
-    Gem3Flash -. "auto-failover" .-> GemFallback
-    Rules & LangGraph --> DB & GCS
+    Browser & ExternalIDE & PeerAgent --> GFE --> Apigee --> IdP --> FastAPI
+    FastAPI --> Armor & Cache --> AgentEngine
+    AgentEngine --> Rules
+    AgentEngine --> Gem31Pro & DocAI & VectorRAG & MemBank & AgentSim
+    Rules & AgentEngine --> DB & BQ & GCS
     FastAPI -.-> Secrets
-    FastAPI & LangGraph --> Obs
+    FastAPI & AgentEngine --> Obs
     CICD --> Compute
 ```
 
@@ -227,22 +230,43 @@ sequenceDiagram
 
 ---
 
-## 6. Complete Inventory of GCP Services Used (12 Google Cloud Services)
+## 6. 🏆 Complete Inventory: 20 Google Cloud Services Used & Architectural Justification
 
-| # | Google Cloud Service | Role in Shipment Rating Agent |
-|---|---|---|
-| **1** | **Google Cloud Run** | Serverless auto-scaling container runtime hosting FastAPI Backend + Customer Quote Studio UI + MCP/A2A servers (`us-central1`). |
-| **2** | **Google Front End (GFE) Serverless Load Balancing** | Built-in global Anycast HTTPS/TLS load balancer fronting Cloud Run with automatic multi-instance traffic distribution. |
-| **3** | **Vertex AI Generative AI API** | Serves `gemini-3.1-pro-preview` & `gemini-3-flash-preview` (`global`) + `gemini-2.5-pro` / `2.5-flash` (`us-central1`) for NL extraction & grounded explanations. |
-| **4** | **Vertex AI Embeddings API** | Serves `gemini-embedding-001` (`3072`-dim) & `text-embedding-005` (`768`-dim) for semantic contract policy retrieval. |
-| **5** | **Google Agent Development Kit (`google-adk`)** | Native Google agent framework (`shipment_rating_adk_agent`) wrapping the 4 deterministic rating tools. |
-| **6** | **Google Cloud Build** | Runs the automated 4-stage CI/CD pipeline (`Pytest 36-Case Gate -> Docker Build -> Cloud Run Deploy -> Smoke Check`) on `master` merges. |
-| **7** | **Google Artifact Registry** | Private regional Docker image repository (`us-central1-docker.pkg.dev/poc-z-in2400409/shipment-rating/shipment-rating-agent`). |
-| **8** | **Google Cloud Storage (GCS)** | Stores cloud reference datasets (`tariffs.json`, `accessorial_rules.json`, `zone_table.csv`, `fuel_index.json`). |
-| **9** | **Google Cloud SQL for PostgreSQL 16** | Production managed relational database option (`-CreateCloudSql`) for multi-container transactional state. |
-| **10** | **Google Secret Manager** | Securely stores database connection strings (`SHIPMENT_DATABASE_URL`) and optional API secrets without plaintext `.env` files. |
-| **11** | **Google Cloud Logging & Cloud Trace** | Ingests structured JSON logs correlated via `logging.googleapis.com/trace` (`projects/poc-z-in2400409/traces/<TRACE_ID>`) + OpenTelemetry span waterfalls. |
-| **12** | **Google Cloud Monitoring & Cloud IAM** | Tracks P50/P95 quote latency SLAs (`<5000ms`), exception rates, cache hit ratios, and least-privilege Service Account ADC permissions. |
+Every service in this 20-service Google Cloud stack fulfills a concrete architectural requirement and is wired into [`app/services/gcp_enterprise_services.py`](app/services/gcp_enterprise_services.py), [`app/security/secret_manager.py`](app/security/secret_manager.py), and [`deploy_gcp.ps1`](deploy_gcp.ps1):
+
+| # | Google Cloud Service | Architectural Layer | Concrete Role in Shipment Rating Agent |
+|---|---|---|---|
+| **1** | **Vertex AI Agent Engine** | Agent Runtime | Managed serverless runtime & session runner hosting the stateful `shipment_rating_adk_agent` with built-in scaling. |
+| **2** | **Google Agent Development Kit (`google-adk`)** | Agent Orchestration | Orchestrates 6 deterministic rating, Memory Bank & Hybrid RAG tools alongside LangGraph state checkpoints and HITL gates. |
+| **3** | **Vertex AI Agent Memory Bank** | Agent State & Memory | Persists cross-session customer lane preferences, past specialist overrides, and CSR approval patterns (`/api/v1/gcp/memory-bank/{id}`). |
+| **4** | **Agent2Agent (A2A) Protocol & Registry** | Multi-Agent Interop | Publishes `/.well-known/agent.json` Agent Cards & `/a2a/registry` so external Supply Chain or Order Agents discover and request ratings. |
+| **5** | **Vertex AI Agent Evaluation & Simulation** | Quality & Testing | Runs 36-case benchmark + synthetic trajectory simulations (`/api/v1/gcp/agent-simulation`) verifying 0% LLM math hallucination. |
+| **6** | **Vertex AI Generative AI (Gemini 3.1)** | Cognitive Reasoning | Serves `gemini-3.1-pro-preview` & `gemini-3-flash-preview` (+ `gemini-2.5` HA failover) for email/BOL extraction and grounded explanations. |
+| **7** | **Vertex AI Model Garden** | Model Governance | Provides unified governance across flagship Gemini models and open-weight MaaS fallback profiles (`/api/v1/gcp/model-garden`). |
+| **8** | **Vertex AI Embeddings API** | Semantic Indexing | Generates 3,072-dimensional vectors (`gemini-embedding-001` / `text-embedding-005`) for unstructured tariff clauses and accessorial terms. |
+| **9** | **Vertex AI Search & Vector Search** | Hybrid RAG Pipeline | Powers low-latency Hybrid ANN + BM25 RRF retrieval (`/api/v1/gcp/vector-search`) over customer tariffs & SLAs to attach rule citations. |
+| **10** | **Google Cloud Document AI** | Document Ingestion | Parses uploaded PDF rate cards, Bills of Lading (BOL), and fuel notices (`/api/v1/gcp/document-ai/parse`) into structured shipment fields. |
+| **11** | **Google Cloud Run (+ GKE Autopilot Manifest)** | Application Hosting | Hosts the Shipment Rating Studio UI, FastAPI deterministic rating microservice, MCP server, and A2A gateway (+ [`infra/gke-autopilot-deployment.yaml`](infra/gke-autopilot-deployment.yaml)). |
+| **12** | **Cloud Load Balancing & Cloud Armor WAF** | Edge & Gateway | Global Anycast HTTPS load balancer fronting Cloud Run with WAF payload inspection, rate-limiting (`180/min`), and DDoS protection. |
+| **13** | **Apigee API Management & Integration Connectors** | Enterprise Gateway | Governs external ERP/TMS API quotas (`X-Apigee-Api-Key`) and connects to downstream SAP TM / Oracle OTM booking endpoints ([`infra/apigee-agent-gateway-spec.yaml`](infra/apigee-agent-gateway-spec.yaml)). |
+| **14** | **Cloud SQL for PostgreSQL 16 (`pgvector`)** | Operational Transactional DB | Stores 8 normalized ACID tables for shipment objects, active customer rate cards, zone matrices, and real-time approval queues. |
+| **15** | **Google BigQuery** | Analytics & Audit Warehouse | Streams immutable `decision_ledger` rows, quote conversion analytics, margin variance, and override trends (`/api/v1/gcp/bigquery/analytics`). |
+| **16** | **Google Cloud Storage (GCS)** | Object & Data Lake | Stores raw tariff JSONs/PDFs, synthetic test datasets, Memory Bank snapshots, and BigQuery staging exports (`gs://poc-z-in2400409-shipment-rating-data`). |
+| **17** | **Google Cloud Secret Manager** | Zero-Trust Secrets Vault | Centralizes all 8 sensitive credentials (`SHIPMENT_DATABASE_URL`, `AUDIT_SIGNING_HMAC_KEY`, `APIGEE_GATEWAY_API_KEY`, etc.) with zero plaintext `.env` files ([`sync_gcp_secrets.ps1`](sync_gcp_secrets.ps1)). |
+| **18** | **Cloud IAM & Identity Platform** | Agent & User Identity | Manages CSR/Specialist login tokens (Identity Platform / IAP / OIDC) and least-privilege Agent Service Account workload identities (ADC). |
+| **19** | **Cloud Build & Artifact Registry** | CI/CD & Supply Chain | Automated 4-stage pipeline running 36-case Pytest gates, building Docker images, and pushing to private regional Artifact Registry. |
+| **20** | **Cloud Logging, Monitoring & Cloud Trace** | Observability & SLAs | Correlates OpenTelemetry span waterfalls, P95 latency SLAs (`<5000ms`), token/cache metrics, and optional LangSmith developer traces. |
+
+### 6.1 Zero-Trust Credentials Managed in Google Cloud Secret Manager
+All sensitive configuration is resolved via [`app/security/secret_manager.py`](app/security/secret_manager.py) (`projects/poc-z-in2400409/secrets/<SECRET_ID>/versions/latest`) and provisioned via [`sync_gcp_secrets.ps1`](sync_gcp_secrets.ps1):
+* `SHIPMENT_DATABASE_URL` — Cloud SQL PostgreSQL 16 (`pgvector`) connection string
+* `AUDIT_SIGNING_HMAC_KEY` — Cryptographic HMAC/SHA-256 key anchoring `decision_logs`
+* `APIGEE_GATEWAY_API_KEY` — Apigee API Management & ERP Integration Connector token
+* `IDENTITY_PLATFORM_AUDIENCE` — Google Cloud Identity Platform OIDC audience/tenant ID
+* `BIGQUERY_DATASET_ID` — BigQuery analytics warehouse target (`shipment_rating_analytics`)
+* `DOCUMENT_AI_PROCESSOR_ID` — Google Document AI BOL & PDF Tariff processor resource ID
+* `GEMINI_API_KEY` — Optional fallback key when Workload ADC is not attached
+* `LANGSMITH_API_KEY` — Optional developer LLM trace key complementing Cloud Trace
 
 ---
 

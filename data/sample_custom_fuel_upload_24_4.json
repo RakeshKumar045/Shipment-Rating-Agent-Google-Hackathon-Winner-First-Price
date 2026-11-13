@@ -1,0 +1,8 @@
+{
+  "fuel_index_id": "FUEL-2025-W01",
+  "effective_date": "2025-01-01",
+  "fuel_percentage": 24.4,
+  "currency": "USD",
+  "source": "Synthetic fuel index for hackathon rakesh created",
+  "rule_id": "FUEL-2015-W45"
+}

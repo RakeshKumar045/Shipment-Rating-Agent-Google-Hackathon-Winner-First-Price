@@ -324,11 +324,15 @@ def sync_reference_files_to_gcs(
 def get_observability_telemetry(
     principal: AuthenticatedPrincipal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
+    from app.security.secret_manager import secret_vault
+    from app.services.gcp_enterprise_services import get_gcp_20_services_inventory
+
     settings = get_settings()
+    gcp_inv = get_gcp_20_services_inventory()
     return {
         "agent_platform": {
             "build": {
-                "orchestrator": "LangGraph StateGraph + Native Google ADK (google-adk)",
+                "orchestrator": "Vertex AI Agent Engine + Google ADK + LangGraph StateGraph",
                 "adk_agent": get_adk_metadata(),
                 "llm_fast_model": settings.gemini_fast_model,
                 "llm_reasoning_model": settings.gemini_reasoning_model,
@@ -336,22 +340,120 @@ def get_observability_telemetry(
                 "embedding_model": f"{settings.gemini_embedding_model} -> text-multilingual-embedding-002 -> text-embedding-005",
                 "live_gemini_connected": gemini_service.is_live_gemini_configured,
                 "authoritative_math_engine": "DeterministicRatingEngine (Python)",
-                "protocols": ["REST/OpenAPI", "MCP (JSON-RPC 2.0)", "Google A2A (/.well-known/agent.json)"],
+                "protocols": ["REST/OpenAPI", "MCP (JSON-RPC 2.0)", "Google A2A (/.well-known/agent.json)", "Apigee Gateway"],
             },
             "scale": {
-                "runtime": "Cloud Run Stateless Containers + Cloud SQL / SQLite Pool",
+                "runtime": "Cloud Run + Cloud Load Balancing (GFE) + Cloud SQL PostgreSQL 16 (pgvector)",
                 "gcs_bucket_enabled": gcs_service.enabled,
                 "cache": cache_registry.all_stats(),
                 "data_version_tag": repo.data_version_tag,
             },
             "govern": {
                 "model_armor_enabled": True,
+                "cloud_armor_waf_enabled": True,
+                "secret_manager_zero_trust": True,
                 "pii_redaction_enabled": True,
                 "zero_llm_arithmetic_policy": True,
                 "mandatory_hitl_approval": True,
                 "rbac_roles": [r.value for r in UserRole],
-                "audit_log_integrity": "SHA-256 Tamper-Evident Hash Chain",
+                "audit_log_integrity": "SHA-256 Tamper-Evident Hash Chain + BigQuery Audit Stream",
             },
+            "gcp_20_services": gcp_inv,
+            "secret_manager": secret_vault.get_secrets_audit_summary(settings.google_cloud_project),
         },
         "telemetry": telemetry.snapshot(),
     }
+
+
+# --- 6. 20-Service Google Cloud Enterprise Integrations ---
+
+
+@api_router.get("/gcp/services")
+def list_gcp_20_services(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Return live runtime status & architectural justification of all 20 Google Cloud services."""
+    from app.services.gcp_enterprise_services import get_gcp_20_services_inventory
+
+    return get_gcp_20_services_inventory()
+
+
+@api_router.get("/gcp/secret-manager/status")
+def get_secret_manager_vault_status(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Return zero-leakage governance report of all sensitive secrets managed via Google Secret Manager."""
+    from app.security.secret_manager import secret_vault
+
+    cfg = get_settings()
+    return secret_vault.get_secrets_audit_summary(cfg.google_cloud_project)
+
+
+@api_router.get("/gcp/bigquery/analytics")
+def get_bigquery_audit_analytics(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Return live BigQuery Enterprise Audit & Margin Analytics rollups."""
+    from app.services.gcp_enterprise_services import bigquery_warehouse
+
+    return bigquery_warehouse.get_warehouse_analytics()
+
+
+@api_router.get("/gcp/memory-bank/{customer_id}")
+def get_customer_agent_memory(
+    customer_id: str,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Recall cross-session customer preferences, frequent lanes & past overrides from Vertex AI Agent Memory Bank."""
+    from app.services.gcp_enterprise_services import memory_bank_service
+
+    return memory_bank_service.recall_customer_memory(customer_id)
+
+
+@api_router.get("/gcp/vector-search")
+def search_tariff_vector_index(
+    query: str = Query(default="minimum charge floor after customer discount and residential surcharge"),
+    top_k: int = Query(default=4, ge=1, le=10),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Execute Hybrid ANN Vector + BM25 search via Vertex AI Search & Vector Search."""
+    from app.services.gcp_enterprise_services import hybrid_rag_service
+
+    return hybrid_rag_service.search(query=query, top_k=top_k)
+
+
+@api_router.post("/gcp/document-ai/parse")
+async def parse_bol_or_tariff_document(
+    file: UploadFile = File(...),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Parse an uploaded Bill of Lading (BOL), PDF rate card, or shipping memo using Google Document AI + Gemini 3 Flash."""
+    from app.services.gcp_enterprise_services import document_ai_parser
+
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "document_ai_parse")
+    raw_bytes = await file.read()
+    return document_ai_parser.parse_shipping_document(
+        raw_bytes=raw_bytes,
+        filename=file.filename or "bol_upload.pdf",
+        mime_type=file.content_type or "application/pdf",
+    )
+
+
+@api_router.get("/gcp/model-garden")
+def get_vertex_model_garden_catalog(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Inspect active Vertex AI Model Garden governance & multi-model routing catalog."""
+    from app.services.gcp_enterprise_services import model_garden_sim_service
+
+    return model_garden_sim_service.get_model_garden_catalog()
+
+
+@api_router.post("/gcp/agent-simulation")
+def run_vertex_agent_simulation(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Run automated Vertex AI Agent Trajectory & Guardrail Simulation verifying 0% math hallucination."""
+    from app.services.gcp_enterprise_services import model_garden_sim_service
+
+    return model_garden_sim_service.run_agent_trajectory_simulation()

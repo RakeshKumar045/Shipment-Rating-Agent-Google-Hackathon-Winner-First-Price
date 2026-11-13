@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shipment Rating Agent — Intelligent Freight &amp; Parcel Quote Studio | GCP Gemini 3.1</title>
+  <title>Shipment Rating Studio — Enterprise Freight &amp; Parcel Rating Management | GCP Gemini 3.1</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 12L50 22v20L32 52 14 42V22L32 12z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M14 22l18 10 18-10M32 32v20' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.2" />
 </head>
 <body>
   <!-- PREMIUM CENTERED ENTERPRISE TOPBAR -->
@@ -26,7 +26,7 @@
       </div>
       <div class="brand-text">
         <h1>Shipment Rating Studio</h1>
-        <p class="subtitle">Enterprise Freight &amp; Parcel Quote Management</p>
+        <p class="subtitle">Enterprise Freight &amp; Parcel Rating Management</p>
       </div>
     </div>
 
@@ -38,7 +38,7 @@
         </label>
         <select id="roleSelector">
           <option value="RATING_SPECIALIST" selected>Rating Specialist (Approve / Override)</option>
-          <option value="CSR">Customer Service Rep (Quote / Fix Input)</option>
+          <option value="CSR">Customer Service Rep (Rate / Fix Input)</option>
           <option value="ADMIN">Tariff Administrator (Hot-Reload Rates)</option>
           <option value="AUDITOR">Compliance Auditor (Audit Ledger)</option>
         </select>
@@ -50,7 +50,7 @@
   <nav class="tab-nav">
     <button class="tab-btn active" data-tab="workbench">
       <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-      Customer Quote Studio &amp; HITL
+      Customer Rating Studio &amp; HITL
     </button>
     <button class="tab-btn" data-tab="queue">
       <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -92,8 +92,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
           </div>
           <div>
-            <span class="hero-kicker">Smart AI Quote Co-Pilot</span>
-            <strong>Email Intake &amp; Contract Policy Citations</strong>
+            <span class="hero-kicker">Smart AI Rating Co-Pilot</span>
+            <strong>Email, Document AI &amp; Policy Citations</strong>
           </div>
         </div>
 
@@ -141,8 +141,8 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
               </span>
               <div>
-                <h2>Build Your Shipment Quote</h2>
-                <p class="card-sub">Enter exact package details or paste a customer email</p>
+                <h2>Build Your Shipment Rating</h2>
+                <p class="card-sub">Enter exact package details, paste an email, or parse a BOL</p>
               </div>
             </div>
             <div class="mode-switch">
@@ -242,12 +242,12 @@
             <div class="form-actions">
               <button type="submit" class="btn btn-primary btn-block btn-lg">
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                Calculate Instant Verified Quote
+                Calculate Instant Verified Rating
               </button>
             </div>
           </form>
 
-          <!-- Natural Language Extraction Form -->
+          <!-- Natural Language & Document AI Extraction Form -->
           <div id="nlFormPanel" class="hidden">
             <div class="form-group">
               <label>📬 Sample Customer Emails &amp; Edge Cases</label>
@@ -256,16 +256,23 @@
               </select>
             </div>
             <div class="form-group">
-              <label>✨ Paste Customer Email / Chat Message (Gemini 3 Flash + Model Armor)</label>
+              <label>📄 Parse Bill of Lading / PDF Rate Memo (Google Document AI)</label>
+              <div class="upload-row" style="grid-template-columns: 1fr auto; margin-bottom: 0.3rem;">
+                <input type="file" id="docAiFileInput" accept=".pdf,.txt,.csv,.json" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="parseBolWithDocumentAi()">📄 Parse Document</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>✨ Paste Customer Email / Extracted BOL Text (Gemini 3 Flash + Model Armor)</label>
               <textarea id="nlTextInput" rows="5" placeholder="e.g. Hi team, please rate one standard package from 10001 to 60601. It is 24 by 18 by 16 inches and weighs 42 pounds with residential delivery."></textarea>
             </div>
             <button type="button" class="btn btn-primary btn-block btn-lg" onclick="submitNlRequest()">
-              ✨ Extract with Gemini 3 &amp; Calculate Quote
+              ✨ Extract with Gemini 3 &amp; Calculate Rating
             </button>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: CUSTOMER QUOTE SUMMARY, VISUALIZERS & HITL -->
+        <!-- RIGHT COLUMN: CUSTOMER RATING SUMMARY, VISUALIZERS & HITL -->
         <div class="card card-elevated" id="quoteResultCard">
           <div id="emptyQuotePlaceholder" class="empty-state">
             <div class="empty-illustration">
@@ -277,7 +284,7 @@
                 <path d="M14 26h18M14 32h12"/>
               </svg>
             </div>
-            <h3>Your Instant Transparent Freight Quote Appears Here</h3>
+            <h3>Your Instant Transparent Freight Rating Appears Here</h3>
             <p>Click any <strong>Quick Scenario</strong> above or submit your shipment details on the left to view live zone routing, dimensional vs. actual weight analysis, itemized cost breakdown, tariff policy citations, and specialist booking approval.</p>
           </div>
 
@@ -557,17 +564,41 @@
       </div>
     </section>
 
-    <!-- TAB 5: GOVERNANCE, TELEMETRY & MCP / A2A -->
+    <!-- TAB 5: GOVERNANCE, TELEMETRY, 20 GCP SERVICES & MCP / A2A -->
     <section id="tab-governance" class="tab-panel">
       <div class="card card-elevated">
         <div class="card-header-row">
           <div>
-            <h2>☁️ Latest GCP Stack: Gemini 3.1 · Build · Scale · Govern · Optimize</h2>
-            <p class="muted">Real-time Cloud Run, Vertex AI Gemini 3.1 Pro / 3 Flash, Gemini Embedding 001, OpenTelemetry &amp; Multi-Tier Cache telemetry.</p>
+            <h2>☁️ 20-Service Google Cloud Enterprise Agentic Architecture</h2>
+            <p class="muted">Vertex AI Agent Engine · ADK · Memory Bank · Gemini 3.1 · Hybrid Vector Search · Document AI · Cloud Run · Cloud SQL · BigQuery · Secret Manager · Apigee · Cloud Armor</p>
           </div>
           <button class="btn btn-outline btn-sm" onclick="loadTelemetry()">🔄 Refresh Live Telemetry</button>
         </div>
         <div id="pillarsContainer" class="pillars-grid"></div>
+      </div>
+
+      <div class="card card-elevated" style="margin-top: 1.15rem;">
+        <div class="card-header-row">
+          <div>
+            <h3>🏆 Complete Inventory: 20 Integrated Google Cloud Services (Live Status)</h3>
+            <p class="muted">Cohesive production architecture spanning Agent Runtime, Cognitive AI, Hybrid RAG, Data &amp; Analytics, Zero-Trust Security, and CI/CD.</p>
+          </div>
+          <span id="gcpServiceCountBadge" class="status-badge status-approved">20 GCP SERVICES ACTIVE</span>
+        </div>
+        <div class="table-scroll" style="max-height: 360px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Google Cloud Service</th>
+                <th>Architectural Layer</th>
+                <th>Concrete Role in Shipment Rating Agent</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="gcpServicesTableBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="split-grid" style="margin-top: 1.15rem;">
@@ -590,19 +621,24 @@
         </div>
 
         <div class="card card-elevated">
-          <h3 style="margin-bottom:0.7rem">🔌 MCP (Model Context Protocol) &amp; Google A2A Live Console</h3>
+          <h3 style="margin-bottom:0.7rem">🔌 Live GCP Services, Secret Manager, MCP &amp; A2A Console</h3>
           <div class="hitl-btn-row">
-            <button class="btn btn-outline btn-sm" onclick="inspectA2AAgentCard()">🪪 View A2A Agent Card</button>
-            <button class="btn btn-outline btn-sm" onclick="inspectMcpTools()">🧰 List MCP Tools</button>
-            <button class="btn btn-primary btn-sm" onclick="invokeSampleMcpTool()">⚡ Call MCP Zone Tool</button>
-            <button class="btn btn-primary btn-sm" onclick="invokeSampleA2ATask()">🤝 Send A2A Quote Task</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectSecretManagerVault()">🔐 Secret Manager Vault</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectBigQueryAnalytics()">📊 BigQuery Analytics</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectAgentMemoryBank()">🧠 Agent Memory Bank</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectHybridVectorSearch()">🔎 Hybrid Vector Search</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectModelGarden()">🌱 Model Garden</button>
+            <button class="btn btn-primary btn-sm" onclick="runAgentSimulationConsole()">🧪 Agent Trajectory Sim</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectA2AAgentCard()">🪪 A2A Registry &amp; Card</button>
+            <button class="btn btn-primary btn-sm" onclick="invokeSampleMcpTool()">🧰 Call MCP Zone Tool</button>
+            <button class="btn btn-primary btn-sm" onclick="invokeSampleA2ATask()">🤝 Send A2A Rating Task</button>
           </div>
-          <pre id="protocolInspectorOutput" class="code-box">Click any button above to test live MCP JSON-RPC 2.0 &amp; Google A2A agent interoperability...</pre>
+          <pre id="protocolInspectorOutput" class="code-box">Click any button above to inspect live Google Secret Manager, BigQuery Analytics, Vertex AI Memory Bank, Hybrid Vector Search, Agent Simulation, MCP &amp; A2A...</pre>
         </div>
       </div>
     </section>
   </main>
 
-  <script src="/static/app.js?v=2.1"></script>
+  <script src="/static/app.js?v=2.2"></script>
 </body>
 </html>

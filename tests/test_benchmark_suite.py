@@ -9,6 +9,7 @@ from app.main import app
 
 def test_all_36_benchmark_and_nl_scenarios_pass_with_zero_variance():
     with TestClient(app) as client:
+        client.post("/api/v1/admin/reset-seed", headers={"X-User-Role": "ADMIN"})
         resp = client.post("/api/v1/evaluation/run-benchmark", headers={"X-User-Role": "AUDITOR"})
         assert resp.status_code == 200
         report = resp.json()

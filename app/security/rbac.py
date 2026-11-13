@@ -36,8 +36,8 @@ DEMO_TOKENS = {
 }
 
 
-def _try_parse_google_oidc_jwt(token: str) -> Optional[str]:
-    """Extract email/sub from a Cloud Run edge-verified Google OIDC JWT (eyJ...)."""
+def _try_parse_google_oidc_or_identity_platform_jwt(token: str) -> Optional[tuple[str, str]]:
+    """Extract (email/sub, auth_method) from Google Identity Platform JWT or Cloud Run Google OIDC JWT."""
     parts = token.split(".")
     if len(parts) != 3:
         return None
@@ -45,8 +45,12 @@ def _try_parse_google_oidc_jwt(token: str) -> Optional[str]:
         padded = parts[1] + "=" * (-len(parts[1]) % 4)
         payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
         iss = str(payload.get("iss", ""))
+        if iss.startswith("https://securetoken.google.com/") or "identitytoolkit" in iss:
+            ident = str(payload.get("email") or payload.get("user_id") or payload.get("sub") or "identity-platform-user")
+            return ident, "GCP_IDENTITY_PLATFORM"
         if iss in ("https://accounts.google.com", "accounts.google.com"):
-            return str(payload.get("email") or payload.get("sub") or "gcp-iam-user@googlecloud")
+            ident = str(payload.get("email") or payload.get("sub") or "gcp-iam-user@googlecloud")
+            return ident, "GCP_OIDC_IAM"
     except Exception:
         return None
     return None
@@ -69,8 +73,21 @@ def resolve_principal(
     x_user_role: Optional[str] = Header(default=None),
     x_user_email: Optional[str] = Header(default=None),
     x_goog_authenticated_user_email: Optional[str] = Header(default=None),
+    x_apigee_api_key: Optional[str] = Header(default=None),
+    x_agent_identity: Optional[str] = Header(default=None),
 ) -> AuthenticatedPrincipal:
-    """Resolve caller identity from GCP Identity-Aware Proxy, Cloud Run OIDC JWT, Bearer token, or Workbench header."""
+    """Resolve caller identity from GCP Identity Platform, IAP, Cloud Run OIDC, Apigee Gateway, Agent Identity, or Workbench header."""
+    from app.config import get_settings
+
+    cfg = get_settings()
+
+    # Optional Apigee API Management Gateway key verification when enforced via Secret Manager
+    if x_apigee_api_key and cfg.apigee_gateway_api_key and x_apigee_api_key != cfg.apigee_gateway_api_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Apigee Gateway API Key (verified via Google Secret Manager).",
+        )
+
     if x_goog_authenticated_user_email:
         clean_email = x_goog_authenticated_user_email.split(":")[-1]
         role_val = _resolve_requested_role(x_user_role, UserRole.RATING_SPECIALIST)
@@ -81,20 +98,30 @@ def resolve_principal(
             auth_method="GCP_IAP",
         )
 
+    if x_agent_identity:
+        role_val = _resolve_requested_role(x_user_role, UserRole.CSR)
+        return AuthenticatedPrincipal(
+            user_id=x_agent_identity,
+            email=f"{x_agent_identity}@agent-identity.gcp",
+            role=role_val,
+            auth_method="GCP_AGENT_WORKLOAD_IAM",
+        )
+
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
         if token in DEMO_TOKENS:
             uid, email, role = DEMO_TOKENS[token]
             return AuthenticatedPrincipal(user_id=uid, email=email, role=role, auth_method="BEARER_TOKEN")
 
-        oidc_email = _try_parse_google_oidc_jwt(token)
-        if oidc_email:
+        parsed = _try_parse_google_oidc_or_identity_platform_jwt(token)
+        if parsed:
+            jwt_email, auth_method = parsed
             role_val = _resolve_requested_role(x_user_role, UserRole.RATING_SPECIALIST)
             return AuthenticatedPrincipal(
-                user_id=oidc_email,
-                email=x_user_email or oidc_email,
+                user_id=jwt_email,
+                email=x_user_email or jwt_email,
                 role=role_val,
-                auth_method="GCP_OIDC_IAM",
+                auth_method=auth_method,
             )
 
         raise HTTPException(

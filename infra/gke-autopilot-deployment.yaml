@@ -1,0 +1,83 @@
+# Google Kubernetes Engine (GKE Autopilot) Enterprise Deployment + Cloud Armor BackendConfig
+# Complements Google Cloud Run serverless hosting for hybrid/multi-cluster enterprise workloads.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shipment-rating-agent
+  namespace: logistics-ai
+  labels:
+    app: shipment-rating-agent
+    platform: gke-autopilot
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: shipment-rating-agent
+  template:
+    metadata:
+      labels:
+        app: shipment-rating-agent
+    spec:
+      serviceAccountName: shipment-rating-workload-ksa
+      containers:
+        - name: rating-agent
+          image: us-central1-docker.pkg.dev/poc-z-in2400409/shipment-rating/shipment-rating-agent:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ENVIRONMENT
+              value: "production"
+            - name: USE_VERTEX_AI
+              value: "true"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: "poc-z-in2400409"
+            - name: GOOGLE_CLOUD_LOCATION
+              value: "us-central1"
+            - name: GEMINI_REASONING_MODEL
+              value: "gemini-3.1-pro-preview"
+            - name: GEMINI_FAST_MODEL
+              value: "gemini-3-flash-preview"
+            - name: GEMINI_EMBEDDING_MODEL
+              value: "gemini-embedding-001"
+            - name: AUDIT_SIGNING_HMAC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: shipment-rating-gcp-secrets
+                  key: AUDIT_SIGNING_HMAC_KEY
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: shipment-rating-cloud-armor-config
+  namespace: logistics-ai
+spec:
+  securityPolicy:
+    name: "ttlh-shipment-rating-cloud-armor-waf"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shipment-rating-service
+  namespace: logistics-ai
+  annotations:
+    cloud.google.com/backend-config: '{"default": "shipment-rating-cloud-armor-config"}'
+spec:
+  type: ClusterIP
+  selector:
+    app: shipment-rating-agent
+  ports:
+    - port: 80
+      targetPort: 8080

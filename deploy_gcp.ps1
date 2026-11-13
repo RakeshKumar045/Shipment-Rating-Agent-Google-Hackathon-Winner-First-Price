@@ -20,11 +20,16 @@ if (-not $ProjectId) {
 Write-Host "=== Deploying Shipment Rating Agent (Frontend + Backend + Agents) to Google Cloud ===" -ForegroundColor Cyan
 Write-Host "Project: $ProjectId | Region: $Region | Service: $ServiceName" -ForegroundColor Green
 
-# 1. Enable All Required GCP Services
-Write-Host "`n[1/6] Enabling Google Cloud APIs (Cloud Run, Vertex AI, Cloud SQL, GCS, Secret Manager, Cloud Build, Artifact Registry)..."
+# 1. Enable All Required GCP Services (20-Service Enterprise Architecture)
+Write-Host "`n[1/6] Enabling 20-Service Google Cloud APIs (Cloud Run, Vertex AI, BigQuery, Document AI, Vector Search, Cloud SQL, GCS, Secret Manager, Identity Platform, Cloud Build, Artifact Registry, Observability)..."
 gcloud services enable `
     run.googleapis.com `
     aiplatform.googleapis.com `
+    bigquery.googleapis.com `
+    documentai.googleapis.com `
+    discoveryengine.googleapis.com `
+    identitytoolkit.googleapis.com `
+    compute.googleapis.com `
     sqladmin.googleapis.com `
     storage.googleapis.com `
     secretmanager.googleapis.com `
@@ -67,15 +72,21 @@ if (-not $BuildSaEmail) {
 }
 Write-Host "  -> Cloud Build SA : $BuildSaEmail"
 
-# 3. Google Cloud Storage Bucket for Tariffs & Audit Snapshots
+# 3. Google Cloud Storage Bucket, BigQuery Analytics Dataset & Zero-Trust Secret Manager Vault
 $BucketName = "$ProjectId-shipment-rating-data"
 if ($CreateGcsBucket) {
-    Write-Host "`n[3/6] Syncing Tariff, Zone & Fuel Reference Data to gs://$BucketName..."
+    Write-Host "`n[3/6] Syncing Tariff, Zone & Fuel Reference Data to gs://$BucketName + BigQuery + Secret Manager..."
     gcloud storage buckets create "gs://$BucketName" --location=$Region --project=$ProjectId 2>$null
     gcloud storage cp data/tariffs.json "gs://$BucketName/tariffs/tariffs.json" --project=$ProjectId 2>$null
     gcloud storage cp data/accessorial_rules.json "gs://$BucketName/tariffs/accessorial_rules.json" --project=$ProjectId 2>$null
     gcloud storage cp data/zone_table.csv "gs://$BucketName/zones/zone_table.csv" --project=$ProjectId 2>$null
     gcloud storage cp data/fuel_index.json "gs://$BucketName/fuel/fuel_index.json" --project=$ProjectId 2>$null
+}
+if (Test-Path ".\sync_gcp_secrets.ps1") {
+    & ".\sync_gcp_secrets.ps1" -ProjectId $ProjectId
+}
+if (Get-Command bq -ErrorAction SilentlyContinue) {
+    bq --location=$Region mk --dataset "$ProjectId`:shipment_rating_analytics" 2>$null | Out-Null
 }
 
 # 4. Optional Cloud SQL PostgreSQL Provisioning (if -CreateCloudSql is passed)
