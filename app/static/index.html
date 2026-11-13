@@ -11,11 +11,12 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <!-- PREMIUM ENTERPRISE TOPBAR -->
+  <!-- PREMIUM CENTERED ENTERPRISE TOPBAR -->
   <header class="topbar">
+    <div class="topbar-spacer" aria-hidden="true"></div>
+
     <div class="brand">
       <div class="brand-logo" aria-hidden="true">
-        <!-- Custom 3D Cargo Cube + AI Sparkle SVG -->
         <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M20 4L35 12.5V27.5L20 36L5 27.5V12.5L20 4Z" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="rgba(255,255,255,0.12)"/>
           <path d="M5 12.5L20 21L35 12.5" stroke="white" stroke-width="2.3" stroke-linecap="round"/>
@@ -23,13 +24,9 @@
           <circle cx="31" cy="9" r="4.5" fill="#34d399" stroke="#0f172a" stroke-width="1.5"/>
         </svg>
       </div>
-      <div>
-        <h1>
-          Shipment Rating Studio
-          <span class="badge-pill badge-live"><span class="pulse-dot"></span>GCP Vertex AI Live</span>
-          <span class="badge-pill">Gemini 3.1 Pro · Gemini 3 Flash · gemini-embedding-001</span>
-        </h1>
-        <p class="subtitle">Instant Transparent Freight &amp; Parcel Quotes · 100% Deterministic Pricing · Mandatory Human-in-the-Loop · MCP &amp; A2A</p>
+      <div class="brand-text">
+        <h1>Shipment Rating Studio</h1>
+        <p class="subtitle">Enterprise Freight &amp; Parcel Quote Management</p>
       </div>
     </div>
 
@@ -37,19 +34,15 @@
       <div class="role-box">
         <label for="roleSelector">
           <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          Active Access Persona (RBAC)
+          User Role
         </label>
         <select id="roleSelector">
           <option value="RATING_SPECIALIST" selected>Rating Specialist (Approve / Override)</option>
           <option value="CSR">Customer Service Rep (Quote / Fix Input)</option>
           <option value="ADMIN">Tariff Administrator (Hot-Reload Rates)</option>
-          <option value="AUDITOR">Compliance Auditor (SHA-256 Ledger)</option>
+          <option value="AUDITOR">Compliance Auditor (Audit Ledger)</option>
         </select>
       </div>
-      <a href="/docs" target="_blank" class="btn btn-glass btn-sm">
-        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        API Docs
-      </a>
     </div>
   </header>
 
@@ -73,7 +66,7 @@
     </button>
     <button class="tab-btn" data-tab="governance">
       <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      GCP Gemini 3.1 · MCP &amp; A2A Hub
+      Platform Governance &amp; Integrations
     </button>
   </nav>
 
@@ -99,8 +92,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
           </div>
           <div>
-            <span class="hero-kicker">Next-Gen GCP AI Co-Pilot</span>
-            <strong>Gemini 3.1 Pro + Gemini Embedding 001</strong>
+            <span class="hero-kicker">Smart AI Quote Co-Pilot</span>
+            <strong>Email Intake &amp; Contract Policy Citations</strong>
           </div>
         </div>
 
