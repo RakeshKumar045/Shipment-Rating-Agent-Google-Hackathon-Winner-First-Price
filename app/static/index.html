@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.1" />
 </head>
 <body>
   <!-- PREMIUM CENTERED ENTERPRISE TOPBAR -->
@@ -431,21 +431,23 @@
             <button class="btn btn-outline btn-sm" onclick="loadApprovalQueue()">🔄 Refresh Queue</button>
           </div>
         </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Quote ID</th>
-              <th>Shipment</th>
-              <th>Customer</th>
-              <th>Zone / Billable Wt</th>
-              <th>Status</th>
-              <th>Review Tier</th>
-              <th class="num">Total (USD)</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="queueTableBody"></tbody>
-        </table>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Quote ID</th>
+                <th>Shipment</th>
+                <th>Customer</th>
+                <th>Zone / Billable Wt</th>
+                <th>Status</th>
+                <th>Review Tier</th>
+                <th class="num">Total (USD)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="queueTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -462,25 +464,27 @@
             <button class="btn btn-outline btn-sm" onclick="loadDecisionLogs()">🔄 Verify &amp; Refresh</button>
           </div>
         </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>UTC Timestamp</th>
-              <th>Ledger ID / Quote</th>
-              <th>Actor &amp; Persona</th>
-              <th>Lifecycle Transition</th>
-              <th>Tariff Rules Invoked</th>
-              <th>SHA-256 Cryptographic Hash</th>
-            </tr>
-          </thead>
-          <tbody id="auditTableBody"></tbody>
-        </table>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>UTC Timestamp</th>
+                <th>Ledger ID / Quote</th>
+                <th>Actor &amp; Persona</th>
+                <th>Lifecycle Transition</th>
+                <th>Tariff Rules Invoked</th>
+                <th>SHA-256 Cryptographic Hash</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- TAB 4: REAL-TIME EVALUATION & BENCHMARK -->
     <section id="tab-evaluation" class="tab-panel">
-      <div class="workbench-grid">
+      <div class="split-grid">
         <div class="card card-elevated">
           <div class="card-header-row">
             <div>
@@ -566,21 +570,23 @@
         <div id="pillarsContainer" class="pillars-grid"></div>
       </div>
 
-      <div class="workbench-grid" style="margin-top: 1.15rem;">
+      <div class="split-grid" style="margin-top: 1.15rem;">
         <div class="card card-elevated">
           <h3 style="margin-bottom:0.7rem">📡 OpenTelemetry &amp; Google Cloud Trace Spans</h3>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Trace ID</th>
-                <th>Span Operation</th>
-                <th>Attributes</th>
-                <th class="num">Latency (ms)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="tracesTableBody"></tbody>
-          </table>
+          <div class="table-scroll">
+            <table class="data-table trace-table">
+              <thead>
+                <tr>
+                  <th>Trace ID</th>
+                  <th>Span Operation</th>
+                  <th>Attributes</th>
+                  <th class="num">Latency (ms)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tracesTableBody"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card card-elevated">
@@ -597,6 +603,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=2.1"></script>
 </body>
 </html>

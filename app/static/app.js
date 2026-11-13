@@ -583,6 +583,30 @@ async function runBatchEvaluation() {
   }
 }
 
+function escapeAttrHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatTraceAttributes(attrs) {
+  if (!attrs || typeof attrs !== "object" || Object.keys(attrs).length === 0) {
+    return '<span class="muted">—</span>';
+  }
+  const rawJson = escapeAttrHtml(JSON.stringify(attrs));
+  const chips = Object.entries(attrs)
+    .map(
+      ([k, v]) =>
+        `<span class="attr-chip" title="${rawJson}"><span>${escapeAttrHtml(k)}:</span> <b>${escapeAttrHtml(
+          typeof v === "object" ? JSON.stringify(v) : v
+        )}</b></span>`
+    )
+    .join("");
+  return `<div class="attr-chips">${chips}</div>`;
+}
+
 async function loadTelemetry() {
   const data = await apiFetch("/api/v1/observability/telemetry");
   const p = data.agent_platform;
@@ -631,11 +655,11 @@ async function loadTelemetry() {
     .map(
       (sp) => `
       <tr>
-        <td><code>${sp.trace_id.slice(0, 10)}…</code></td>
-        <td><strong>${sp.span_name}</strong></td>
-        <td><small>${JSON.stringify(sp.attributes)}</small></td>
-        <td class="num">${sp.duration_ms}</td>
-        <td>${sp.status}</td>
+        <td><code title="${escapeAttrHtml(sp.trace_id)}">${sp.trace_id.slice(0, 10)}…</code></td>
+        <td class="span-op-cell"><strong>${escapeAttrHtml(sp.span_name)}</strong></td>
+        <td class="trace-attr-cell">${formatTraceAttributes(sp.attributes)}</td>
+        <td class="num">${Number(sp.duration_ms ?? 0).toFixed(2)}</td>
+        <td><span class="status-badge ${sp.status === "OK" ? "status-approved" : "status-danger"}">${escapeAttrHtml(sp.status)}</span></td>
       </tr>`
     )
     .join("");

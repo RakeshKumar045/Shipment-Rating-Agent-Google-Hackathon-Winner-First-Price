@@ -327,6 +327,7 @@ code, pre {
   border-radius: var(--radius);
   padding: 1.25rem;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .card-elevated {
@@ -386,13 +387,23 @@ code, pre {
 
 .workbench-grid {
   display: grid;
-  grid-template-columns: 465px 1fr;
+  grid-template-columns: 465px minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
 
-@media (max-width: 1120px) {
-  .workbench-grid { grid-template-columns: 1fr; }
+.split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .workbench-grid,
+  .split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .card-header-row {
@@ -1046,7 +1057,60 @@ input:focus, select:focus, textarea:focus {
   gap: 0.55rem;
 }
 
-.table-scroll { max-height: 440px; overflow-y: auto; }
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll {
+  width: 100%;
+  max-height: 440px;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.trace-table th,
+.trace-table td {
+  vertical-align: middle;
+}
+
+.span-op-cell {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 0.8rem;
+}
+
+.trace-attr-cell {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.attr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.attr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0.14rem 0.44rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #334155;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.attr-chip b {
+  color: #0f172a;
+  font-weight: 700;
+}
 
 .empty-state {
   text-align: center;
