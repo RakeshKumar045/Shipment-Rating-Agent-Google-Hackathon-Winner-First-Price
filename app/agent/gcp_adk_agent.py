@@ -120,7 +120,12 @@ def get_adk_metadata() -> Dict[str, Any]:
         "agent_name": "shipment_rating_adk_agent",
         "model": settings.gemini_fast_model,
         "reasoning_model": settings.gemini_reasoning_model,
-        "embedding_models_supported": [settings.gemini_embedding_model, "text-embedding-005"],
+        "fallback_models": [settings.gemini_fallback_pro_model, settings.gemini_fallback_flash_model],
+        "embedding_models_supported": [
+            settings.gemini_embedding_model,
+            "text-multilingual-embedding-002",
+            "text-embedding-005",
+        ],
         "tools_registered": [
             "lookup_zone_tool",
             "retrieve_customer_tariff_tool",

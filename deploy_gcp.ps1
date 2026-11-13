@@ -79,7 +79,7 @@ if ($CreateGcsBucket) {
 }
 
 # 4. Optional Cloud SQL PostgreSQL Provisioning (if -CreateCloudSql is passed)
-$EnvVars = "ENVIRONMENT=production,USE_VERTEX_AI=true,GOOGLE_CLOUD_PROJECT=$ProjectId,GOOGLE_CLOUD_LOCATION=$Region,GCS_BUCKET_NAME=$BucketName,GEMINI_FAST_MODEL=gemini-2.5-flash,GEMINI_REASONING_MODEL=gemini-2.5-pro,GEMINI_EMBEDDING_MODEL=text-embedding-005"
+$EnvVars = "ENVIRONMENT=production,USE_VERTEX_AI=true,GOOGLE_CLOUD_PROJECT=$ProjectId,GOOGLE_CLOUD_LOCATION=$Region,GOOGLE_CLOUD_GLOBAL_LOCATION=global,GCS_BUCKET_NAME=$BucketName,GEMINI_FAST_MODEL=gemini-3-flash-preview,GEMINI_REASONING_MODEL=gemini-3.1-pro-preview,GEMINI_EMBEDDING_MODEL=gemini-embedding-001"
 $SqlFlag = @()
 
 if ($CreateCloudSql) {

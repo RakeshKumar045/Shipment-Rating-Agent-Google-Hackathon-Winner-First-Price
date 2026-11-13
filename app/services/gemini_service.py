@@ -1,14 +1,14 @@
-"""Google GenAI Integration Layer (Gemini 2.5 Flash/Pro + Google Embeddings `gemini-embedding-001`).
+"""Latest Google Vertex AI Gemini 3.1 Pro / Gemini 3 Flash + Gemini Embeddings Service.
 
-Strictly bounded responsibilities:
-1. Extract structured shipment parameters from natural-language text (NEVER invent missing fields;
-   flag approximate words like 'about'/'approximately' for confirmation).
-2. Retrieve semantic tariff policy clause citations via Google Embeddings (cosine similarity).
-3. Generate clear, human-friendly quote explanations and exception summaries strictly from
-   authoritative Rules Engine outputs.
-
-Includes resilient deterministic NLP/embedding fallbacks when offline or when no API key is set,
-ensuring 100% uptime in both local and live Cloud Run environments.
+STRICT ARCHITECTURAL BOUNDARY:
+- Gemini 3.1 Pro / Gemini 3 Flash ONLY performs:
+  (1) Structured JSON extraction from unstructured customer shipment requests
+  (2) Grounded plain-language quote & exception explanations from already-computed numbers
+- Google Embeddings (`gemini-embedding-001` -> `text-multilingual-embedding-002` -> `text-embedding-005`)
+  ONLY performs semantic retrieval of tariff policy & contract clauses for citation context.
+- LLMs NEVER calculate rates, weights, discounts, surcharges, or totals!
+- Multi-region Vertex AI cascade: Uses `location="global"` for latest Gemini 3.x models and
+  `location="us-central1"` for Gemini Embedding 001 & regional high-availability fallbacks.
 """
 
 from __future__ import annotations
@@ -24,21 +24,20 @@ from app.models.schemas import (
     CalculationBreakdown,
     EvidenceCitation,
     ExceptionRecord,
-    PackageInput,
     ShipmentRequestInput,
 )
 from app.security.guardrails import verify_explanation_integrity
 
-TARIFF_POLICY_KNOWLEDGE_BASE = [
+TARIFF_POLICY_KNOWLEDGE_BASE: List[Dict[str, str]] = [
     {
         "clause_id": "POL-DIM-139",
-        "title": "Dimensional Weight Calculation & Ceiling Rounding",
-        "text": "Parcel dimensional weight is computed as (Length x Width x Height in inches) divided by divisor 139. Billable weight per package is max(Actual Weight, Dimensional Weight) rounded up to the next whole pound.",
+        "title": "Dimensional Weight & Billable Weight Ceiling Rule",
+        "text": "Under TARIFF-CUST001-V3 Section 3.2, dimensional weight equals (L x W x H) / 139.0 in inches, and billable weight is rounded up to the next whole pound of max(actual_weight, dimensional_weight).",
     },
     {
-        "clause_id": "POL-MIN-018",
-        "title": "Customer Discount & Minimum Charge Floor",
-        "text": "Contract percentage discounts apply to the published zone base rate first. If the discounted base rate falls below the tariff minimum charge ($18.00 for CUST-001 V3), the minimum charge becomes the adjusted base charge.",
+        "clause_id": "POL-MIN-18",
+        "title": "Contractual Minimum Base Charge Floor",
+        "text": "Customer contract discount (5.0% for CUST-001) applies to the zone weight-break base rate, subject to an authoritative $18.00 minimum transportation charge floor prior to fuel and accessorials.",
     },
     {
         "clause_id": "POL-FUEL-185",
@@ -69,34 +68,93 @@ APPROXIMATE_WORDS_RE = re.compile(
 
 
 class GeminiAgenticService:
-    """Unified Google GenAI / Vertex AI client with caching and deterministic fallback."""
+    """Unified Google GenAI / Vertex AI Gemini 3.1 & Gemini Embedding 001 client with smart cascade."""
 
     def __init__(self) -> None:
         self.settings = get_settings()
-        self._client: Any = None
-        self._clause_vectors: Optional[List[List[float]]] = None
+        self._regional_client: Any = None
+        self._global_client: Any = None
+        self._api_key_client: Any = None
 
-    def _get_client(self) -> Any:
-        if self._client is not None:
-            return self._client
+    def _get_clients(self) -> Dict[str, Any]:
+        """Return initialized Vertex AI global + regional clients (or API key client)."""
+        clients: Dict[str, Any] = {}
         try:
             from google import genai  # type: ignore
 
             if self.settings.use_vertex_ai and self.settings.google_cloud_project:
-                self._client = genai.Client(
-                    vertexai=True,
-                    project=self.settings.google_cloud_project,
-                    location=self.settings.google_cloud_location,
-                )
+                if self._global_client is None:
+                    self._global_client = genai.Client(
+                        vertexai=True,
+                        project=self.settings.google_cloud_project,
+                        location=self.settings.google_cloud_global_location,
+                    )
+                if self._regional_client is None:
+                    self._regional_client = genai.Client(
+                        vertexai=True,
+                        project=self.settings.google_cloud_project,
+                        location=self.settings.google_cloud_location,
+                    )
+                clients["global"] = self._global_client
+                clients["regional"] = self._regional_client
             elif self.settings.gemini_api_key:
-                self._client = genai.Client(api_key=self.settings.gemini_api_key)
+                if self._api_key_client is None:
+                    self._api_key_client = genai.Client(api_key=self.settings.gemini_api_key)
+                clients["global"] = self._api_key_client
+                clients["regional"] = self._api_key_client
         except Exception:
-            self._client = None
-        return self._client
+            pass
+        return clients
 
     @property
     def is_live_gemini_configured(self) -> bool:
-        return self._get_client() is not None
+        return bool(self._get_clients())
+
+    def _generate_with_cascade(
+        self,
+        prompt: str,
+        config: Dict[str, Any],
+        prefer_pro_reasoning: bool = False,
+    ) -> Optional[Tuple[str, str]]:
+        """Invoke highest available Gemini 3.1 / Gemini 3 model with automatic multi-region fallback."""
+        clients = self._get_clients()
+        if not clients:
+            return None
+
+        if prefer_pro_reasoning:
+            candidates = [
+                ("global", self.settings.gemini_reasoning_model),       # gemini-3.1-pro-preview
+                ("global", self.settings.gemini_fast_model),            # gemini-3-flash-preview
+                ("regional", self.settings.gemini_fallback_pro_model),  # gemini-2.5-pro
+                ("regional", self.settings.gemini_fallback_flash_model),
+            ]
+        else:
+            candidates = [
+                ("global", self.settings.gemini_fast_model),            # gemini-3-flash-preview
+                ("global", self.settings.gemini_reasoning_model),       # gemini-3.1-pro-preview
+                ("regional", self.settings.gemini_fallback_pro_model),  # gemini-2.5-pro
+                ("regional", self.settings.gemini_fallback_flash_model),
+            ]
+
+        seen = set()
+        for endpoint_key, model_id in candidates:
+            if not model_id or (endpoint_key, model_id) in seen:
+                continue
+            seen.add((endpoint_key, model_id))
+            client = clients.get(endpoint_key) or clients.get("regional")
+            if client is None:
+                continue
+            try:
+                resp = client.models.generate_content(
+                    model=model_id,
+                    contents=prompt,
+                    config=config,
+                )
+                if resp and resp.text:
+                    return resp.text.strip(), f"vertex-ai:{model_id}"
+            except Exception:
+                continue
+        return None
 
     # --- 1. Natural Language Shipment Extraction ---
 
@@ -127,31 +185,30 @@ class GeminiAgenticService:
                 )
             )
 
-        client = self._get_client()
         extracted_dict: Optional[Dict[str, Any]] = None
         provider_used = "deterministic_nlp_parser"
 
-        if client is not None:
+        prompt = (
+            "Extract shipment rating fields from the user text into JSON.\n"
+            "STRICT RULES:\n"
+            "1. NEVER guess or invent missing dimensions, weights, or postal codes — output null when unknown.\n"
+            "2. Detect metric units (cm, kg) vs imperial (in, lb) and set package_units to 'METRIC' or 'IMPERIAL'.\n"
+            "3. Detect service_level ('STANDARD', 'EXPRESS', 'ECONOMY') and commodity_type ('GENERAL', 'DANGEROUS_GOODS').\n"
+            "Return JSON only matching keys: origin_postal_code, destination_postal_code, service_level, "
+            "commodity_type, package_units, residential_delivery, oversize_handling, packages "
+            "(array of {length_in, width_in, height_in, actual_weight_lb, length_cm, width_cm, height_cm, actual_weight_kg}).\n\n"
+            f"USER REQUEST:\n{sanitized_text}"
+        )
+        llm_res = self._generate_with_cascade(
+            prompt=prompt,
+            config={"response_mime_type": "application/json", "temperature": 0.0},
+            prefer_pro_reasoning=False,
+        )
+        if llm_res is not None:
+            raw_json, model_tag = llm_res
             try:
-                prompt = (
-                    "Extract shipment rating fields from the user text into JSON.\n"
-                    "STRICT RULES:\n"
-                    "1. NEVER guess or invent missing dimensions, weights, or postal codes — output null when unknown.\n"
-                    "2. Detect metric units (cm, kg) vs imperial (in, lb) and set package_units to 'METRIC' or 'IMPERIAL'.\n"
-                    "3. Detect service_level ('STANDARD', 'EXPRESS', 'ECONOMY') and commodity_type ('GENERAL', 'DANGEROUS_GOODS').\n"
-                    "Return JSON only matching keys: origin_postal_code, destination_postal_code, service_level, "
-                    "commodity_type, package_units, residential_delivery, oversize_handling, packages "
-                    "(array of {length_in, width_in, height_in, actual_weight_lb, length_cm, width_cm, height_cm, actual_weight_kg}).\n\n"
-                    f"USER REQUEST:\n{sanitized_text}"
-                )
-                resp = client.models.generate_content(
-                    model=self.settings.gemini_fast_model,
-                    contents=prompt,
-                    config={"response_mime_type": "application/json", "temperature": 0.0},
-                )
-                if resp and resp.text:
-                    extracted_dict = json.loads(resp.text)
-                    provider_used = f"google-genai:{self.settings.gemini_fast_model}"
+                extracted_dict = json.loads(raw_json)
+                provider_used = model_tag
             except Exception:
                 extracted_dict = None
 
@@ -181,19 +238,16 @@ class GeminiAgenticService:
         """High-precision deterministic parser handling multi-package, metric/imperial, missing fields, and edge cases."""
         lower = text.lower()
 
-        # Postal codes (5-digit US zips)
         zips = re.findall(r"\b(\d{5})\b", text)
         origin_zip = zips[0] if len(zips) >= 1 else ""
         dest_zip = zips[1] if len(zips) >= 2 else ""
 
-        # Service level
         service = "STANDARD"
         if re.search(r"\b(express|next[- ]day|overnight)\b", lower):
             service = "EXPRESS"
         elif re.search(r"\b(economy|saver)\b", lower):
             service = "ECONOMY"
 
-        # Commodity
         commodity = "GENERAL"
         if re.search(r"\b(dangerous\s+goods|hazmat|hazardous|lithium|flammable)\b", lower):
             commodity = "DANGEROUS_GOODS"
@@ -203,7 +257,6 @@ class GeminiAgenticService:
 
         packages: List[Dict[str, Any]] = []
 
-        # Pattern 1: "L x W x H" or "L by W by H" (supports multiple packages!)
         dim_matches = list(
             re.finditer(
                 r"(\d+(?:\.\d+)?)\s*(?:cm|in|inches)?\s*(?:x|by|\*)\s*(\d+(?:\.\d+)?)\s*(?:cm|in|inches)?\s*(?:x|by|\*)\s*(\d+(?:\.\d+)?)\s*(cm|in|inches)?",
@@ -242,7 +295,6 @@ class GeminiAgenticService:
                         }
                     )
         else:
-            # Pattern 2: Individual named dimensions (e.g., "20 inches long, 15 inches wide ... do not know the height")
             l_m = re.search(r"(\d+(?:\.\d+)?)\s*(?:inches|in|cm)\s*long|length\s*(\d+(?:\.\d+)?)", lower)
             w_m = re.search(r"(\d+(?:\.\d+)?)\s*(?:inches|in|cm)\s*wide|width\s*(\d+(?:\.\d+)?)", lower)
             h_m = re.search(r"(\d+(?:\.\d+)?)\s*(?:inches|in|cm)\s*(?:high|tall)|height\s*(\d+(?:\.\d+)?)", lower)
@@ -265,7 +317,6 @@ class GeminiAgenticService:
                     }
                 )
             elif commodity != "GENERAL" or service != "STANDARD":
-                # Keep a placeholder package if request is specifically testing service/commodity escalation
                 packages.append(
                     {
                         "package_id": "PKG-NL-1",
@@ -288,24 +339,34 @@ class GeminiAgenticService:
             "packages": packages,
         }
 
-    # --- 2. Google Embeddings Semantic Tariff Clause Grounding ---
+    # --- 2. Latest Google Gemini Embeddings Semantic Tariff Clause Grounding ---
 
     def _embed_texts(self, texts: List[str]) -> Tuple[List[List[float]], str]:
-        client = self._get_client()
-        if client is not None:
-            candidate_models = list(dict.fromkeys([self.settings.gemini_embedding_model, "text-embedding-005"]))
+        clients = self._get_clients()
+        if clients:
+            reg_client = clients.get("regional") or clients.get("global")
+            candidate_models = list(
+                dict.fromkeys(
+                    [
+                        self.settings.gemini_embedding_model,  # gemini-embedding-001 (3072-dim flagship)
+                        "text-multilingual-embedding-002",
+                        "text-embedding-005",
+                    ]
+                )
+            )
             for emb_model in candidate_models:
+                if not emb_model or reg_client is None:
+                    continue
                 try:
-                    res = client.models.embed_content(
+                    res = reg_client.models.embed_content(
                         model=emb_model,
                         contents=texts,
                     )
                     vectors = [list(e.values) for e in res.embeddings]
-                    return vectors, f"google-genai:{emb_model}"
+                    return vectors, f"vertex-ai:{emb_model}"
                 except Exception:
                     continue
 
-        # Deterministic bag-of-concepts normalized vector fallback
         vocab = [
             "dimensional", "divisor", "ceiling", "billable", "weight",
             "discount", "minimum", "floor", "base", "fuel", "surcharge",
@@ -328,7 +389,7 @@ class GeminiAgenticService:
         return round(dot / (na * nb), 4)
 
     def retrieve_semantic_policy_evidence(self, query_context: str, top_k: int = 2) -> Tuple[List[EvidenceCitation], str]:
-        """Retrieve relevant tariff policy clauses via embeddings to enrich human review context."""
+        """Retrieve relevant tariff policy clauses via Gemini Embeddings to enrich human review context."""
         cached = cache_registry.embedding_cache.get(query_context)
         if cached is not None:
             cites, model_used = cached
@@ -363,7 +424,7 @@ class GeminiAgenticService:
         )
         return citations, model_used
 
-    # --- 3. Grounded Explanation & Exception Narrative ---
+    # --- 3. Grounded Explanation & Exception Narrative (Gemini 3.1 Pro / Gemini 3 Flash) ---
 
     def generate_explanation(
         self,
@@ -372,50 +433,41 @@ class GeminiAgenticService:
         exceptions: List[ExceptionRecord],
     ) -> Tuple[str, str]:
         """Generate grounded plain-language explanation strictly from Rules Engine results."""
-        client = self._get_client()
+        use_pro_reasoning = bool(exceptions) or bool(shipment_norm.get("oversize_handling"))
 
         if breakdown is None:
             exc_summary = "; ".join(f"[{e.type}] {e.message}" for e in exceptions) or "Validation halted."
-            if client is not None:
-                try:
-                    resp = client.models.generate_content(
-                        model=self.settings.gemini_fast_model,
-                        contents=(
-                            "Summarize in 2 concise sentences why this shipment cannot be automatically rated yet "
-                            "and what action the CSR or Rating Specialist should take. Do NOT invent any prices.\n"
-                            f"Shipment: {json.dumps(shipment_norm)}\nExceptions: {exc_summary}"
-                        ),
-                        config={"temperature": 0.1},
-                    )
-                    if resp and resp.text:
-                        return resp.text.strip(), f"google-genai:{self.settings.gemini_fast_model}"
-                except Exception:
-                    pass
+            llm_res = self._generate_with_cascade(
+                prompt=(
+                    "Summarize in 2 concise, helpful customer-friendly sentences why this shipment cannot be "
+                    "automatically rated yet and what action the CSR or Rating Specialist should take. "
+                    "Do NOT invent any prices.\n"
+                    f"Shipment: {json.dumps(shipment_norm)}\nExceptions: {exc_summary}"
+                ),
+                config={"temperature": 0.1},
+                prefer_pro_reasoning=True,
+            )
+            if llm_res is not None:
+                return llm_res
             return (
                 f"Automatic rating halted prior to calculation: {exc_summary} "
                 "Please supply the missing/corrected shipment details or escalate to a Rating Specialist.",
                 "deterministic-template",
             )
 
-        # Authoritative template fallback & Gemini grounded narrative
-        if client is not None:
-            try:
-                resp = client.models.generate_content(
-                    model=self.settings.gemini_fast_model,
-                    contents=(
-                        "Write a concise 3-4 sentence plain-English explanation of this shipment quote for a "
-                        "Customer Service Representative. Use ONLY the exact numbers provided in Breakdown JSON. "
-                        "Do NOT recalculate anything.\n"
-                        f"Shipment: {json.dumps(shipment_norm)}\n"
-                        f"Breakdown: {breakdown.model_dump_json()}"
-                    ),
-                    config={"temperature": 0.1},
-                )
-                if resp and resp.text:
-                    verified = verify_explanation_integrity(resp.text.strip(), breakdown.total_amount)
-                    return verified, f"google-genai:{self.settings.gemini_fast_model}"
-            except Exception:
-                pass
+        llm_res = self._generate_with_cascade(
+            prompt=(
+                "Write a clear, polished 3-4 sentence customer-ready explanation of this shipment quote. "
+                "Use ONLY the exact numbers provided in Breakdown JSON. Do NOT recalculate anything.\n"
+                f"Shipment: {json.dumps(shipment_norm)}\n"
+                f"Breakdown: {breakdown.model_dump_json()}"
+            ),
+            config={"temperature": 0.1},
+            prefer_pro_reasoning=use_pro_reasoning,
+        )
+        if llm_res is not None:
+            text_out, model_tag = llm_res
+            return verify_explanation_integrity(text_out, breakdown.total_amount), model_tag
 
         weight_reason = (
             f"dimensional weight ({breakdown.total_dimensional_weight_lb:.2f} lb) exceeded actual weight ({breakdown.total_actual_weight_lb:.2f} lb)"

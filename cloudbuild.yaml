@@ -54,7 +54,7 @@ steps:
           --service-account="${_RUNTIME_SA_EMAIL}" \
           --memory=1Gi \
           --cpu=1 \
-          --set-env-vars="ENVIRONMENT=production,USE_VERTEX_AI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=${_REGION},GCS_BUCKET_NAME=$PROJECT_ID-shipment-rating-data,GEMINI_FAST_MODEL=gemini-2.5-flash,GEMINI_REASONING_MODEL=gemini-2.5-pro,GEMINI_EMBEDDING_MODEL=text-embedding-005" \
+          --set-env-vars="ENVIRONMENT=production,USE_VERTEX_AI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=${_REGION},GOOGLE_CLOUD_GLOBAL_LOCATION=global,GCS_BUCKET_NAME=$PROJECT_ID-shipment-rating-data,GEMINI_FAST_MODEL=gemini-3-flash-preview,GEMINI_REASONING_MODEL=gemini-3.1-pro-preview,GEMINI_EMBEDDING_MODEL=gemini-embedding-001" \
           --project="$PROJECT_ID"
 
   # Stage 4: Post-Deploy Live HTTPS Smoke Check

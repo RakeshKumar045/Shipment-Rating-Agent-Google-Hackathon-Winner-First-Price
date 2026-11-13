@@ -3,63 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shipment Rating Agent — AI Worker Workbench | Team TTLH</title>
+  <title>Shipment Rating Agent — Intelligent Freight &amp; Parcel Quote Studio | GCP Gemini 3.1</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 12L50 22v20L32 52 14 42V22L32 12z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M14 22l18 10 18-10M32 32v20' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+  <!-- PREMIUM ENTERPRISE TOPBAR -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo">SR</div>
+      <div class="brand-logo" aria-hidden="true">
+        <!-- Custom 3D Cargo Cube + AI Sparkle SVG -->
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 4L35 12.5V27.5L20 36L5 27.5V12.5L20 4Z" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="rgba(255,255,255,0.12)"/>
+          <path d="M5 12.5L20 21L35 12.5" stroke="white" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M20 21V36" stroke="white" stroke-width="2.3" stroke-linecap="round"/>
+          <circle cx="31" cy="9" r="4.5" fill="#34d399" stroke="#0f172a" stroke-width="1.5"/>
+        </svg>
+      </div>
       <div>
-        <h1>Shipment Rating Agent <span class="badge-pill">GCP + LangGraph + Gemini 2.5</span></h1>
-        <p class="subtitle">Rules Calculate · AI Assists · Mandatory Human-in-the-Loop · MCP &amp; A2A Ready</p>
+        <h1>
+          Shipment Rating Studio
+          <span class="badge-pill badge-live"><span class="pulse-dot"></span>GCP Vertex AI Live</span>
+          <span class="badge-pill">Gemini 3.1 Pro · Gemini 3 Flash · gemini-embedding-001</span>
+        </h1>
+        <p class="subtitle">Instant Transparent Freight &amp; Parcel Quotes · 100% Deterministic Pricing · Mandatory Human-in-the-Loop · MCP &amp; A2A</p>
       </div>
     </div>
+
     <div class="topbar-controls">
       <div class="role-box">
-        <label for="roleSelector">Active RBAC Role</label>
+        <label for="roleSelector">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Active Access Persona (RBAC)
+        </label>
         <select id="roleSelector">
           <option value="RATING_SPECIALIST" selected>Rating Specialist (Approve / Override)</option>
-          <option value="CSR">Customer Service Rep (Create / Fix Input)</option>
-          <option value="ADMIN">Administrator (Real-Time Tariff Upload)</option>
-          <option value="AUDITOR">Auditor (Read-Only Decision Logs)</option>
+          <option value="CSR">Customer Service Rep (Quote / Fix Input)</option>
+          <option value="ADMIN">Tariff Administrator (Hot-Reload Rates)</option>
+          <option value="AUDITOR">Compliance Auditor (SHA-256 Ledger)</option>
         </select>
       </div>
-      <a href="/docs" target="_blank" class="btn btn-outline btn-sm">OpenAPI / Swagger</a>
+      <a href="/docs" target="_blank" class="btn btn-glass btn-sm">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        API Docs
+      </a>
     </div>
   </header>
 
+  <!-- ICON-ENHANCED NAVIGATION BAR -->
   <nav class="tab-nav">
-    <button class="tab-btn active" data-tab="workbench">1. Rating Workbench &amp; HITL</button>
-    <button class="tab-btn" data-tab="queue">2. Approval Queue <span id="queueCountBadge" class="count-chip">0</span></button>
-    <button class="tab-btn" data-tab="audit">3. Decision Log (SHA-256)</button>
-    <button class="tab-btn" data-tab="evaluation">4. Real-Time Eval &amp; Benchmark</button>
-    <button class="tab-btn" data-tab="governance">5. Build · Scale · Govern · Optimize + MCP/A2A</button>
+    <button class="tab-btn active" data-tab="workbench">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      Customer Quote Studio &amp; HITL
+    </button>
+    <button class="tab-btn" data-tab="queue">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Approval Queue <span id="queueCountBadge" class="count-chip">0</span>
+    </button>
+    <button class="tab-btn" data-tab="audit">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      SHA-256 Decision Ledger
+    </button>
+    <button class="tab-btn" data-tab="evaluation">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Live Benchmark &amp; Tariff Upload
+    </button>
+    <button class="tab-btn" data-tab="governance">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      GCP Gemini 3.1 · MCP &amp; A2A Hub
+    </button>
   </nav>
 
   <main class="container">
     <div id="toastBanner" class="toast hidden"></div>
 
-    <!-- TAB 1: RATING WORKBENCH -->
+    <!-- TAB 1: CUSTOMER QUOTE STUDIO & HITL WORKBENCH -->
     <section id="tab-workbench" class="tab-panel active">
+      <!-- Customer Value Hero Strip -->
+      <div class="hero-strip">
+        <div class="hero-stat-card">
+          <div class="hero-icon icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          </div>
+          <div>
+            <span class="hero-kicker">Instant Freight &amp; Parcel Rating</span>
+            <strong>Zone · Dim Weight · Fuel · Accessorials</strong>
+          </div>
+        </div>
+
+        <div class="hero-stat-card">
+          <div class="hero-icon icon-purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+          </div>
+          <div>
+            <span class="hero-kicker">Next-Gen GCP AI Co-Pilot</span>
+            <strong>Gemini 3.1 Pro + Gemini Embedding 001</strong>
+          </div>
+        </div>
+
+        <div class="hero-stat-card">
+          <div class="hero-icon icon-emerald">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="M5 7l7-4 7 4"/><path d="M3 13l3-6 3 6a3 3 0 0 1-6 0z"/><path d="M15 13l3-6 3 6a3 3 0 0 1-6 0z"/></svg>
+          </div>
+          <div>
+            <span class="hero-kicker">100% Zero-Variance Guarantee</span>
+            <strong>$0.00 Math Drift (36/36 Verified)</strong>
+          </div>
+        </div>
+
+        <div class="hero-stat-card">
+          <div class="hero-icon icon-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          </div>
+          <div>
+            <span class="hero-kicker">Enterprise Safety &amp; Governance</span>
+            <strong>Mandatory HITL · Model Armor · SHA-256</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- One-Click Live Demo Scenarios -->
       <div class="presets-bar card">
-        <span class="presets-label">Hackathon Live Demo Story Presets:</span>
-        <button class="chip-btn" onclick="loadDemoScenario('SHP-1001')">Act 1: Residential ($52.28)</button>
-        <button class="chip-btn" onclick="loadDemoScenario('SHP-1002')">Act 2: Missing Height (SHP-1002)</button>
-        <button class="chip-btn" onclick="loadDemoScenario('SHP-1003')">Act 3: Oversize Review ($115.69)</button>
-        <button class="chip-btn" onclick="loadDemoScenario('SHP-1005')">Min Charge Floor ($21.33)</button>
-        <button class="chip-btn" onclick="loadConflictScenario()">Conflicting Tariffs (CUST-004)</button>
-        <button class="chip-btn chip-danger" onclick="loadSecurityAttackDemo()">Model Armor Injection Test</button>
+        <span class="presets-label">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Quick Customer &amp; Demo Scenarios:
+        </span>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1001')">🏠 Residential Parcel ($52.28)</button>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1002')">📏 Missing Height Recovery</button>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1003')">📦 Oversize Cargo Review ($115.69)</button>
+        <button class="chip-btn" onclick="loadDemoScenario('SHP-1005')">💰 Min Charge Floor ($21.33)</button>
+        <button class="chip-btn" onclick="loadConflictScenario()">⚠️ Conflicting Tariffs (CUST-004)</button>
+        <button class="chip-btn chip-danger" onclick="loadSecurityAttackDemo()">🛡️ Model Armor Attack Test</button>
       </div>
 
       <div class="workbench-grid">
-        <!-- LEFT COLUMN: SHIPMENT REQUEST INPUT -->
-        <div class="card">
+        <!-- LEFT COLUMN: CUSTOMER SHIPMENT QUOTE BUILDER -->
+        <div class="card card-elevated">
           <div class="card-header-row">
-            <h2>Shipment Rating Request</h2>
+            <div class="section-title-group">
+              <span class="section-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              </span>
+              <div>
+                <h2>Build Your Shipment Quote</h2>
+                <p class="card-sub">Enter exact package details or paste a customer email</p>
+              </div>
+            </div>
             <div class="mode-switch">
-              <button id="modeStructuredBtn" class="mode-btn active" onclick="switchInputMode('structured')">Structured Form</button>
-              <button id="modeNlBtn" class="mode-btn" onclick="switchInputMode('nl')">Gemini NL Extract</button>
+              <button id="modeStructuredBtn" class="mode-btn active" onclick="switchInputMode('structured')">📦 Form Builder</button>
+              <button id="modeNlBtn" class="mode-btn" onclick="switchInputMode('nl')">✨ AI Email Intake</button>
             </div>
           </div>
 
@@ -67,50 +162,52 @@
           <form id="structuredForm" onsubmit="submitStructuredForm(event)">
             <div class="form-row-2">
               <div class="form-group">
-                <label>Shipment ID</label>
+                <label>🏷️ Shipment Reference</label>
                 <input type="text" id="f_shipment_id" value="SHP-1001" required />
               </div>
               <div class="form-group">
-                <label>Customer Account</label>
+                <label>🏢 Customer Contract Account</label>
                 <select id="f_customer_id">
-                  <option value="CUST-001">CUST-001 — Acme Retail (V3 Active)</option>
+                  <option value="CUST-001">CUST-001 — Acme Retail (5% Disc · V3)</option>
                   <option value="CUST-002">CUST-002 — Northwind Electronics (V1)</option>
-                  <option value="CUST-004">CUST-004 — Contoso (Conflicting Tariffs)</option>
-                  <option value="CUST-999">CUST-999 — Unmapped Customer</option>
+                  <option value="CUST-004">CUST-004 — Contoso (Conflict Test)</option>
+                  <option value="CUST-999">CUST-999 — Unmapped Account</option>
                 </select>
               </div>
             </div>
 
-            <div class="form-row-2">
-              <div class="form-group">
-                <label>Origin Postal Code</label>
-                <input type="text" id="f_origin" value="10001" placeholder="e.g. 10001" />
-              </div>
-              <div class="form-group">
-                <label>Destination Postal Code</label>
-                <input type="text" id="f_dest" value="60601" placeholder="e.g. 60601" />
+            <div class="route-inputs-box">
+              <div class="form-row-2">
+                <div class="form-group" style="margin-bottom:0">
+                  <label>📍 Origin Postal Code</label>
+                  <input type="text" id="f_origin" value="10001" placeholder="e.g. 10001 (New York)" />
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label>🏁 Destination Postal Code</label>
+                  <input type="text" id="f_dest" value="60601" placeholder="e.g. 60601 (Chicago)" />
+                </div>
               </div>
             </div>
 
             <div class="form-row-3">
               <div class="form-group">
-                <label>Service Level</label>
+                <label>🚚 Service Speed</label>
                 <select id="f_service">
-                  <option value="STANDARD">STANDARD</option>
-                  <option value="EXPRESS">EXPRESS (Unsupported Test)</option>
-                  <option value="ECONOMY">ECONOMY</option>
+                  <option value="STANDARD">STANDARD Ground</option>
+                  <option value="EXPRESS">EXPRESS Air (Escalation)</option>
+                  <option value="ECONOMY">ECONOMY Saver</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Commodity</label>
+                <label>📋 Commodity</label>
                 <select id="f_commodity">
-                  <option value="GENERAL">GENERAL</option>
-                  <option value="RETAIL">RETAIL</option>
+                  <option value="GENERAL">GENERAL Merchandise</option>
+                  <option value="RETAIL">RETAIL Apparel</option>
                   <option value="DANGEROUS_GOODS">DANGEROUS_GOODS</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Units</label>
+                <label>📐 Measurement</label>
                 <select id="f_units">
                   <option value="IMPERIAL">IMPERIAL (in / lb)</option>
                   <option value="METRIC">METRIC (cm / kg)</option>
@@ -118,102 +215,144 @@
               </div>
             </div>
 
-            <div class="checkbox-row">
-              <label class="check-label"><input type="checkbox" id="f_residential" checked /> Residential Delivery (+$5)</label>
-              <label class="check-label"><input type="checkbox" id="f_oversize" /> Oversize Indicator (+$15 &amp; Specialist Review)</label>
+            <!-- Stylish Customer Add-On Toggle Cards -->
+            <div class="addon-cards-grid">
+              <label class="addon-card">
+                <input type="checkbox" id="f_residential" checked />
+                <div class="addon-card-body">
+                  <span class="addon-emoji">🏠</span>
+                  <div>
+                    <strong>Residential Delivery</strong>
+                    <span>Home doorstep drop-off (+$5.00)</span>
+                  </div>
+                </div>
+              </label>
+
+              <label class="addon-card">
+                <input type="checkbox" id="f_oversize" />
+                <div class="addon-card-body">
+                  <span class="addon-emoji">📐</span>
+                  <div>
+                    <strong>Oversize Cargo</strong>
+                    <span>Length &gt;30 in (+$15 &amp; Review)</span>
+                  </div>
+                </div>
+              </label>
             </div>
 
             <div class="packages-header">
-              <h3>Packages (<span id="unitHintLabel">in / lb</span>)</h3>
-              <button type="button" class="btn btn-outline btn-xs" onclick="addPackageRow()">+ Add Package</button>
+              <h3>📦 Carton Dimensions &amp; Weight (<span id="unitHintLabel">in / lb</span>)</h3>
+              <button type="button" class="btn btn-outline btn-xs" onclick="addPackageRow()">+ Add Carton</button>
             </div>
             <div id="packagesContainer"></div>
 
             <div class="form-actions">
-              <button type="submit" class="btn btn-primary btn-block">Calculate Deterministic Quote</button>
+              <button type="submit" class="btn btn-primary btn-block btn-lg">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Calculate Instant Verified Quote
+              </button>
             </div>
           </form>
 
           <!-- Natural Language Extraction Form -->
           <div id="nlFormPanel" class="hidden">
             <div class="form-group">
-              <label>Quick NL Scenario Presets</label>
+              <label>📬 Sample Customer Emails &amp; Edge Cases</label>
               <select id="nlPresetSelector" onchange="applyNlPreset()">
-                <option value="">-- Choose a Natural Language Request --</option>
+                <option value="">-- Select a Customer Email Scenario --</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Customer Email / Chat Request (Gemini 2.5 Extraction + Model Armor Guard)</label>
-              <textarea id="nlTextInput" rows="5" placeholder="e.g. Please rate one standard package from 10001 to 60601. It is 24 by 18 by 16 inches and weighs 42 pounds. The delivery is residential."></textarea>
+              <label>✨ Paste Customer Email / Chat Message (Gemini 3 Flash + Model Armor)</label>
+              <textarea id="nlTextInput" rows="5" placeholder="e.g. Hi team, please rate one standard package from 10001 to 60601. It is 24 by 18 by 16 inches and weighs 42 pounds with residential delivery."></textarea>
             </div>
-            <button type="button" class="btn btn-primary btn-block" onclick="submitNlRequest()">Extract via Gemini &amp; Calculate Quote</button>
+            <button type="button" class="btn btn-primary btn-block btn-lg" onclick="submitNlRequest()">
+              ✨ Extract with Gemini 3 &amp; Calculate Quote
+            </button>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: QUOTE REVIEW, EVIDENCE, WORKFLOW TRACE & HITL -->
-        <div class="card" id="quoteResultCard">
+        <!-- RIGHT COLUMN: CUSTOMER QUOTE SUMMARY, VISUALIZERS & HITL -->
+        <div class="card card-elevated" id="quoteResultCard">
           <div id="emptyQuotePlaceholder" class="empty-state">
-            <h3>Ready to Rate Shipment</h3>
-            <p>Select a Hackathon Demo Preset above or submit a structured / natural-language shipment request to view deterministic calculations, rule citations, LangGraph execution spans, and Human-in-the-Loop controls.</p>
+            <div class="empty-illustration">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="4" y="14" width="38" height="28" rx="4"/>
+                <path d="M42 22h10l8 9v11H42V22z"/>
+                <circle cx="16" cy="46" r="6"/>
+                <circle cx="50" cy="46" r="6"/>
+                <path d="M14 26h18M14 32h12"/>
+              </svg>
+            </div>
+            <h3>Your Instant Transparent Freight Quote Appears Here</h3>
+            <p>Click any <strong>Quick Scenario</strong> above or submit your shipment details on the left to view live zone routing, dimensional vs. actual weight analysis, itemized cost breakdown, tariff policy citations, and specialist booking approval.</p>
           </div>
 
           <div id="quoteContent" class="hidden">
+            <!-- Sleek Dark Gradient Customer Price Header -->
             <div class="quote-banner">
               <div>
                 <div class="quote-ids">
-                  <strong id="q_quoteId">QTE-0000</strong> · Shipment <span id="q_shipmentId">SHP-1001</span>
-                  <span id="q_cacheBadge" class="cache-pill hidden">CACHE HIT (&lt;2ms)</span>
+                  <span class="quote-chip-icon">🧾</span>
+                  <strong id="q_quoteId">QTE-0000</strong> · <span id="q_shipmentId">SHP-1001</span>
+                  <span id="q_cacheBadge" class="cache-pill hidden">⚡ CACHE HIT (&lt;2ms)</span>
                 </div>
                 <div class="quote-meta" id="q_tariffMeta">Tariff: TARIFF-CUST001-V3</div>
               </div>
               <div class="quote-right-stat">
                 <span id="q_statusBadge" class="status-badge">PENDING_APPROVAL</span>
+                <div class="price-caption">Total Estimated Charge</div>
                 <div id="q_totalDisplay" class="total-price">$0.00</div>
               </div>
             </div>
 
-            <!-- LangGraph Execution Trace Stepper -->
-            <div class="subpanel">
-              <h4>LangGraph State Pipeline Execution</h4>
-              <div id="q_workflowTrace" class="trace-strip"></div>
-            </div>
+            <!-- NEW: Visual Freight Corridor Route Strip -->
+            <div id="q_routeVisualizer" class="route-visualizer"></div>
 
             <!-- Exceptions & Interactive Missing-Data Recovery -->
             <div id="q_exceptionsPanel" class="subpanel alert-panel hidden">
-              <h4>Validation &amp; Governance Escalations</h4>
+              <h4>⚠️ Action Needed — Validation &amp; Governance Escalations</h4>
               <ul id="q_exceptionsList"></ul>
               <div id="q_missingFixBox" class="missing-fix-box hidden">
-                <h5>Interactive CSR Missing-Data Recovery</h5>
+                <h5>🛠️ Quick Customer Missing-Dimension Completion</h5>
                 <div class="form-row-2">
                   <div class="form-group">
-                    <label>Supply Missing Package Height (in)</label>
+                    <label>Supply Exact Package Height (in)</label>
                     <input type="number" step="0.1" id="fix_height_in" value="14" />
                   </div>
                   <div class="form-group">
-                    <label>Origin Postal Code</label>
+                    <label>Confirm Origin Postal Code</label>
                     <input type="text" id="fix_origin_zip" value="10001" />
                   </div>
                 </div>
-                <button class="btn btn-primary btn-sm" onclick="submitMissingDataFix()">Supply Data &amp; Re-Rate Immediately</button>
+                <button class="btn btn-primary btn-sm" onclick="submitMissingDataFix()">✅ Update Dimension &amp; Re-Calculate Quote</button>
               </div>
             </div>
 
             <!-- Grounded Plain-Language Explanation -->
             <div class="subpanel explanation-box">
-              <h4>AI Grounded Explanation <span id="q_explainProvider" class="muted-tag"></span></h4>
+              <h4>
+                <span class="ai-sparkle">✨</span>
+                Customer Quote Summary &amp; AI Narrative
+                <span id="q_explainProvider" class="muted-tag"></span>
+              </h4>
               <p id="q_explanationText"></p>
             </div>
 
-            <!--Shipment Derived Metrics & Itemized Charge Table -->
+            <!-- Shipment Derived Metrics, Visual Cost Bar & Itemized Charge Table -->
             <div id="q_calculationSection" class="subpanel">
-              <h4>Derived Characteristics &amp; Itemized Charges</h4>
+              <h4>⚖️ Weight Analysis &amp; Transparent Charge Breakdown</h4>
               <div id="q_kpiRow" class="mini-kpi-grid"></div>
+
+              <!-- NEW: Customer Cost Proportion Bar -->
+              <div id="q_costBarContainer" class="cost-bar-wrap"></div>
+
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Code</th>
-                    <th>Description &amp; Formula</th>
-                    <th>Rule ID</th>
+                    <th>Charge Component</th>
+                    <th>Description &amp; Exact Formula</th>
+                    <th>Tariff Rule</th>
                     <th class="num">Amount (USD)</th>
                   </tr>
                 </thead>
@@ -221,31 +360,37 @@
               </table>
             </div>
 
+            <!-- LangGraph Execution Trace Stepper -->
+            <div class="subpanel">
+              <h4>🔄 Agentic LangGraph Execution Pipeline</h4>
+              <div id="q_workflowTrace" class="trace-strip"></div>
+            </div>
+
             <!-- Tariff & Semantic Evidence Panel -->
             <div class="subpanel">
-              <h4>Authoritative Rule Evidence &amp; Semantic Policy Citations</h4>
+              <h4>📚 Verified Contract Rules &amp; Gemini Embedding Citations</h4>
               <div id="q_evidenceList" class="evidence-grid"></div>
             </div>
 
             <!-- Mandatory Human-in-the-Loop Action Gate -->
             <div class="subpanel hitl-panel">
-              <h4>Mandatory Human-in-the-Loop (HITL) Specialist Gate</h4>
+              <h4>🛡️ Human-in-the-Loop (HITL) Specialist Authorization &amp; Booking</h4>
               <div class="form-group">
-                <label>Reviewer Audit Comment</label>
+                <label>Specialist Audit Note</label>
                 <input type="text" id="hitl_comment" value="Verified against active customer tariff and rule citations." />
               </div>
               <div class="hitl-btn-row">
-                <button class="btn btn-success" onclick="submitHitlDecision('approve')">Approve Quote</button>
-                <button class="btn btn-warning" onclick="toggleOverrideDrawer()">Specialist Override</button>
-                <button class="btn btn-danger" onclick="submitHitlDecision('reject')">Reject Quote</button>
-                <button id="btnBookQuote" class="btn btn-book" onclick="bookCurrentQuote()" disabled>Lock: Approve Before Booking</button>
+                <button class="btn btn-success" onclick="submitHitlDecision('approve')">✅ Approve Quote</button>
+                <button class="btn btn-warning" onclick="toggleOverrideDrawer()">✏️ Commercial Override</button>
+                <button class="btn btn-danger" onclick="submitHitlDecision('reject')">✖ Reject Quote</button>
+                <button id="btnBookQuote" class="btn btn-book" onclick="bookCurrentQuote()" disabled>🔒 Approve First to Book Carrier</button>
               </div>
 
               <div id="overrideDrawer" class="override-drawer hidden">
-                <h5>Commercial / Specialist Override (Requires Mandatory Audit Reason)</h5>
+                <h5>✏️ Specialist Commercial Rate Override (Logged in SHA-256 Ledger)</h5>
                 <div class="form-row-3">
                   <div class="form-group">
-                    <label>Target Charge Field</label>
+                    <label>Target Charge Component</label>
                     <select id="ov_field">
                       <option value="oversize_charge">oversize_charge</option>
                       <option value="residential_charge">residential_charge</option>
@@ -254,15 +399,15 @@
                     </select>
                   </div>
                   <div class="form-group">
-                    <label>New Amount (USD)</label>
+                    <label>Authorized Amount (USD)</label>
                     <input type="number" step="0.01" min="0" id="ov_value" value="0.00" />
                   </div>
                   <div class="form-group">
-                    <label>Mandatory Audit Reason</label>
+                    <label>Mandatory Business Justification</label>
                     <input type="text" id="ov_reason" value="Temporary customer contract oversize exemption" />
                   </div>
                 </div>
-                <button class="btn btn-warning btn-sm" onclick="submitSpecialistOverride()">Apply Override &amp; Authorize Quote</button>
+                <button class="btn btn-warning btn-sm" onclick="submitSpecialistOverride()">Apply Commercial Override &amp; Authorize</button>
               </div>
 
               <div id="bookingConfirmationBanner" class="booking-confirm hidden"></div>
@@ -274,12 +419,15 @@
 
     <!-- TAB 2: APPROVAL QUEUE -->
     <section id="tab-queue" class="tab-panel">
-      <div class="card">
+      <div class="card card-elevated">
         <div class="card-header-row">
-          <h2>Quote &amp; Specialist Approval Queue</h2>
+          <div>
+            <h2>📋 Customer Quote &amp; Specialist Review Queue</h2>
+            <p class="muted">Live view of all rated customer quotes awaiting approval, missing-data completion, or carrier booking.</p>
+          </div>
           <div class="filter-bar">
             <select id="queueFilter" onchange="loadApprovalQueue()">
-              <option value="">All Statuses</option>
+              <option value="">All Quote Statuses</option>
               <option value="PENDING_APPROVAL">PENDING_APPROVAL</option>
               <option value="HUMAN_REVIEW_REQUIRED">HUMAN_REVIEW_REQUIRED</option>
               <option value="MISSING_DATA">MISSING_DATA</option>
@@ -287,7 +435,7 @@
               <option value="OVERRIDDEN">OVERRIDDEN</option>
               <option value="BOOKED">BOOKED</option>
             </select>
-            <button class="btn btn-outline btn-sm" onclick="loadApprovalQueue()">Refresh Queue</button>
+            <button class="btn btn-outline btn-sm" onclick="loadApprovalQueue()">🔄 Refresh Queue</button>
           </div>
         </div>
         <table class="data-table">
@@ -298,7 +446,7 @@
               <th>Customer</th>
               <th>Zone / Billable Wt</th>
               <th>Status</th>
-              <th>Review Flag</th>
+              <th>Review Tier</th>
               <th class="num">Total (USD)</th>
               <th>Action</th>
             </tr>
@@ -310,26 +458,26 @@
 
     <!-- TAB 3: TAMPER-EVIDENT DECISION LOG -->
     <section id="tab-audit" class="tab-panel">
-      <div class="card">
+      <div class="card card-elevated">
         <div class="card-header-row">
           <div>
-            <h2>Immutable Decision &amp; Audit Log</h2>
-            <p class="muted">Every quote calculation, exception, override, and booking is chained with SHA-256 cryptographic hashes.</p>
+            <h2>🔐 Immutable SHA-256 Decision &amp; Compliance Ledger</h2>
+            <p class="muted">Every quote calculation, exception, specialist override, and carrier booking is cryptographically hash-chained.</p>
           </div>
-          <div>
+          <div class="filter-bar">
             <span id="hashChainBadge" class="status-badge status-approved">SHA-256 CHAIN VERIFIED</span>
-            <button class="btn btn-outline btn-sm" onclick="loadDecisionLogs()">Refresh Audit Trail</button>
+            <button class="btn btn-outline btn-sm" onclick="loadDecisionLogs()">🔄 Verify &amp; Refresh</button>
           </div>
         </div>
         <table class="data-table">
           <thead>
             <tr>
-              <th>Timestamp</th>
-              <th>Log ID / Quote</th>
-              <th>Actor &amp; Role</th>
-              <th>Event &amp; Transition</th>
-              <th>Rules Invoked</th>
-              <th>SHA-256 Record Hash</th>
+              <th>UTC Timestamp</th>
+              <th>Ledger ID / Quote</th>
+              <th>Actor &amp; Persona</th>
+              <th>Lifecycle Transition</th>
+              <th>Tariff Rules Invoked</th>
+              <th>SHA-256 Cryptographic Hash</th>
             </tr>
           </thead>
           <tbody id="auditTableBody"></tbody>
@@ -340,13 +488,13 @@
     <!-- TAB 4: REAL-TIME EVALUATION & BENCHMARK -->
     <section id="tab-evaluation" class="tab-panel">
       <div class="workbench-grid">
-        <div class="card">
+        <div class="card card-elevated">
           <div class="card-header-row">
             <div>
-              <h2>Automated 36-Scenario Benchmark Suite</h2>
-              <p class="muted">Validates 12 Standard + 12 Extended + 4 Invalid Guards + 8 Natural Language scenarios against verified benchmarks.</p>
+              <h2>🎯 Automated 36-Scenario Accuracy Benchmark</h2>
+              <p class="muted">Executes 12 Standard + 12 Extended + 4 Invalid Guards + 8 Natural Language scenarios with $0.00 variance gate.</p>
             </div>
-            <button class="btn btn-primary" onclick="runFullBenchmark()">Run 36-Case Benchmark</button>
+            <button class="btn btn-primary" onclick="runFullBenchmark()">▶ Run 36-Case Benchmark</button>
           </div>
           <div id="benchmarkSummaryCards" class="mini-kpi-grid"></div>
           <div class="table-scroll">
@@ -368,32 +516,32 @@
           </div>
         </div>
 
-        <div class="card">
-          <h2>Real-Time Evaluation Data Ingestion</h2>
-          <p class="muted">During live hackathon judging, switch RBAC role to <strong>ADMIN</strong> to hot-reload new customer tariffs, zone CSVs, fuel indices, or rate a real-time JSON shipment batch with automatic cache invalidation.</p>
+        <div class="card card-elevated">
+          <h2>⚡ Real-Time Tariff Hot-Reload &amp; Batch Rating</h2>
+          <p class="muted" style="margin-bottom:0.85rem">Switch persona to <strong>ADMIN</strong> to upload live customer tariffs, zone matrices, or fuel indices with instant LRU cache invalidation.</p>
 
           <div class="subpanel">
-            <h4>1. Hot-Reload Reference Files (ADMIN Role)</h4>
+            <h4>📂 1. Hot-Reload Reference Rates (ADMIN Role)</h4>
             <div class="upload-row">
-              <label>Customer Tariff JSON</label>
+              <label>🏷️ Tariff JSON</label>
               <input type="file" id="up_tariffs" accept=".json" />
-              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('tariffs', 'up_tariffs')">Upload Tariffs</button>
+              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('tariffs', 'up_tariffs')">Upload</button>
             </div>
             <div class="upload-row">
-              <label>Zone Matrix CSV</label>
+              <label>🗺️ Zone CSV</label>
               <input type="file" id="up_zones" accept=".csv" />
-              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('zones', 'up_zones')">Upload Zones</button>
+              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('zones', 'up_zones')">Upload</button>
             </div>
             <div class="upload-row">
-              <label>Fuel Index JSON</label>
+              <label>⛽ Fuel JSON</label>
               <input type="file" id="up_fuel" accept=".json" />
-              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('fuel', 'up_fuel')">Upload Fuel</button>
+              <button class="btn btn-outline btn-sm" onclick="uploadAdminFile('fuel', 'up_fuel')">Upload</button>
             </div>
-            <button class="btn btn-outline btn-xs" onclick="resetReferenceSeed()">Reset Default Hackathon Seed Data</button>
+            <button class="btn btn-outline btn-xs" onclick="resetReferenceSeed()">↺ Reset Default Seed Dataset</button>
           </div>
 
           <div class="subpanel">
-            <h4>2. Live Batch Shipment Evaluation (JSON Array)</h4>
+            <h4>🚀 2. Real-Time Multi-Shipment Batch API</h4>
             <textarea id="batchJsonInput" rows="7">[
   {
     "shipment_id": "LIVE-EVAL-01",
@@ -405,7 +553,7 @@
     "packages": [{"length_in": 20, "width_in": 16, "height_in": 12, "actual_weight_lb": 25}]
   }
 ]</textarea>
-            <button class="btn btn-primary btn-block" onclick="runBatchEvaluation()">Rate Real-Time Batch</button>
+            <button class="btn btn-primary btn-block" style="margin-top:0.5rem" onclick="runBatchEvaluation()">⚡ Rate Batch Shipments</button>
             <pre id="batchResultOutput" class="code-box hidden"></pre>
           </div>
         </div>
@@ -414,24 +562,27 @@
 
     <!-- TAB 5: GOVERNANCE, TELEMETRY & MCP / A2A -->
     <section id="tab-governance" class="tab-panel">
-      <div class="card">
+      <div class="card card-elevated">
         <div class="card-header-row">
-          <h2>Enterprise Agentic AI Architecture: Build · Scale · Govern · Optimize</h2>
-          <button class="btn btn-outline btn-sm" onclick="loadTelemetry()">Refresh Live Telemetry</button>
+          <div>
+            <h2>☁️ Latest GCP Stack: Gemini 3.1 · Build · Scale · Govern · Optimize</h2>
+            <p class="muted">Real-time Cloud Run, Vertex AI Gemini 3.1 Pro / 3 Flash, Gemini Embedding 001, OpenTelemetry &amp; Multi-Tier Cache telemetry.</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="loadTelemetry()">🔄 Refresh Live Telemetry</button>
         </div>
         <div id="pillarsContainer" class="pillars-grid"></div>
       </div>
 
-      <div class="workbench-grid" style="margin-top: 1rem;">
-        <div class="card">
-          <h3>OpenTelemetry &amp; Cloud Trace Recent Execution Spans</h3>
+      <div class="workbench-grid" style="margin-top: 1.15rem;">
+        <div class="card card-elevated">
+          <h3 style="margin-bottom:0.7rem">📡 OpenTelemetry &amp; Google Cloud Trace Spans</h3>
           <table class="data-table">
             <thead>
               <tr>
                 <th>Trace ID</th>
-                <th>Span Name</th>
+                <th>Span Operation</th>
                 <th>Attributes</th>
-                <th class="num">Duration (ms)</th>
+                <th class="num">Latency (ms)</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -439,15 +590,15 @@
           </table>
         </div>
 
-        <div class="card">
-          <h3>MCP (Model Context Protocol) &amp; Google A2A Inspector</h3>
+        <div class="card card-elevated">
+          <h3 style="margin-bottom:0.7rem">🔌 MCP (Model Context Protocol) &amp; Google A2A Live Console</h3>
           <div class="hitl-btn-row">
-            <button class="btn btn-outline btn-sm" onclick="inspectA2AAgentCard()">View /.well-known/agent.json</button>
-            <button class="btn btn-outline btn-sm" onclick="inspectMcpTools()">List MCP Tools</button>
-            <button class="btn btn-primary btn-sm" onclick="invokeSampleMcpTool()">Invoke MCP Zone Lookup</button>
-            <button class="btn btn-primary btn-sm" onclick="invokeSampleA2ATask()">Send Sample A2A Task</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectA2AAgentCard()">🪪 View A2A Agent Card</button>
+            <button class="btn btn-outline btn-sm" onclick="inspectMcpTools()">🧰 List MCP Tools</button>
+            <button class="btn btn-primary btn-sm" onclick="invokeSampleMcpTool()">⚡ Call MCP Zone Tool</button>
+            <button class="btn btn-primary btn-sm" onclick="invokeSampleA2ATask()">🤝 Send A2A Quote Task</button>
           </div>
-          <pre id="protocolInspectorOutput" class="code-box">Click any button above to inspect live MCP &amp; A2A interoperability payloads...</pre>
+          <pre id="protocolInspectorOutput" class="code-box">Click any button above to test live MCP JSON-RPC 2.0 &amp; Google A2A agent interoperability...</pre>
         </div>
       </div>
     </section>

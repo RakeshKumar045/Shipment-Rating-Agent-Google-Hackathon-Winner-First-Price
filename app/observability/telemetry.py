@@ -31,7 +31,9 @@ if not logger.handlers:
 
 
 def log_structured(severity: str, message: str, trace_id: Optional[str] = None, **fields: Any) -> None:
-    """Emit Google Cloud Logging-compatible structured JSON log entry."""
+    """Emit Google Cloud Logging & Cloud Trace correlated structured JSON log entry."""
+    import os
+
     entry: Dict[str, Any] = {
         "severity": severity.upper(),
         "message": message,
@@ -40,7 +42,8 @@ def log_structured(severity: str, message: str, trace_id: Optional[str] = None, 
         **fields,
     }
     if trace_id:
-        entry["logging.googleapis.com/trace"] = trace_id
+        proj = os.getenv("GOOGLE_CLOUD_PROJECT")
+        entry["logging.googleapis.com/trace"] = f"projects/{proj}/traces/{trace_id}" if proj else trace_id
     logger.info(json.dumps(entry, default=str))
 
 

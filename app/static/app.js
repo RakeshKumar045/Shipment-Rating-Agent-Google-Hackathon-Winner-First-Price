@@ -56,11 +56,11 @@ function addPackageRow(pkg = { length_in: 24, width_in: 18, height_in: 16, actua
   div.className = "pkg-row";
   div.innerHTML = `
     <div class="pkg-grid">
-      <div><label style="font-size:0.7rem">Length</label><input type="number" step="any" class="p-len" value="${pkg.length_in ?? ""}" placeholder="L" /></div>
-      <div><label style="font-size:0.7rem">Width</label><input type="number" step="any" class="p-wid" value="${pkg.width_in ?? ""}" placeholder="W" /></div>
-      <div><label style="font-size:0.7rem">Height</label><input type="number" step="any" class="p-hgt" value="${pkg.height_in ?? ""}" placeholder="H" /></div>
-      <div><label style="font-size:0.7rem">Weight</label><input type="number" step="any" class="p-wgt" value="${pkg.actual_weight_lb ?? ""}" placeholder="Wt" /></div>
-      <button type="button" class="btn btn-outline btn-xs" onclick="this.closest('.pkg-row').remove()">✕</button>
+      <div><label style="font-size:0.7rem;font-weight:700;color:#475569">Length</label><input type="number" step="any" class="p-len" value="${pkg.length_in ?? ""}" placeholder="L" /></div>
+      <div><label style="font-size:0.7rem;font-weight:700;color:#475569">Width</label><input type="number" step="any" class="p-wid" value="${pkg.width_in ?? ""}" placeholder="W" /></div>
+      <div><label style="font-size:0.7rem;font-weight:700;color:#475569">Height</label><input type="number" step="any" class="p-hgt" value="${pkg.height_in ?? ""}" placeholder="H" /></div>
+      <div><label style="font-size:0.7rem;font-weight:700;color:#475569">Weight</label><input type="number" step="any" class="p-wgt" value="${pkg.actual_weight_lb ?? ""}" placeholder="Wt" /></div>
+      <button type="button" class="btn btn-outline btn-xs" title="Remove carton" onclick="this.closest('.pkg-row').remove()">✕</button>
     </div>
   `;
   container.appendChild(div);
@@ -122,7 +122,7 @@ async function submitStructuredForm(e) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    renderQuote(quote);
+    renderQuote(quote, payload);
     refreshQueueBadge();
   } catch (err) {
     showToast(err.message, true);
@@ -131,7 +131,7 @@ async function submitStructuredForm(e) {
 
 async function submitNlRequest() {
   const text = document.getElementById("nlTextInput").value.trim();
-  if (!text) return showToast("Please enter a natural-language shipment request.", true);
+  if (!text) return showToast("Please enter a customer shipment email or chat message.", true);
   try {
     const quote = await apiFetch("/api/v1/rating-requests/natural-language", {
       method: "POST",
@@ -192,8 +192,8 @@ function applyNlPreset() {
   if (val) document.getElementById("nlTextInput").value = val;
 }
 
-// --- Render Quote & HITL Controls ---
-function renderQuote(q) {
+// --- Render Customer Quote, Route Visualizer, Cost Bar & HITL Controls ---
+function renderQuote(q, inputHint = null) {
   currentQuote = q;
   document.getElementById("emptyQuotePlaceholder").classList.add("hidden");
   document.getElementById("quoteContent").classList.remove("hidden");
@@ -203,8 +203,8 @@ function renderQuote(q) {
   document.getElementById("q_shipmentId").textContent = q.shipment_id;
   document.getElementById("q_cacheBadge").classList.toggle("hidden", !q.cache_hit);
   document.getElementById("q_tariffMeta").textContent = q.tariff_id
-    ? `Customer: ${q.customer_id} · Tariff: ${q.tariff_id} (${q.tariff_version})`
-    : `Customer: ${q.customer_id} · Halted Prior to Tariff Calculation`;
+    ? `🏢 Account: ${q.customer_id} · 📜 Contract Tariff: ${q.tariff_id} (${q.tariff_version})`
+    : `🏢 Account: ${q.customer_id} · ⏸ Paused Prior to Tariff Calculation`;
 
   const badge = document.getElementById("q_statusBadge");
   badge.textContent = q.status + (q.requires_human_review ? " · SPECIALIST REVIEW" : "");
@@ -214,7 +214,32 @@ function renderQuote(q) {
   else if (q.status !== "PENDING_APPROVAL") badge.classList.add("status-danger");
 
   document.getElementById("q_totalDisplay").textContent =
-    q.total_amount !== null && q.total_amount !== undefined ? `$${q.total_amount.toFixed(2)}` : "N/A";
+    q.total_amount !== null && q.total_amount !== undefined ? `$${q.total_amount.toFixed(2)}` : "Pending";
+
+  // Visual Freight Route Corridor Strip
+  const originZip = inputHint?.origin_postal_code || document.getElementById("f_origin").value || "Origin";
+  const destZip = inputHint?.destination_postal_code || document.getElementById("f_dest").value || "Destination";
+  const serviceName = inputHint?.service_level || document.getElementById("f_service").value || "STANDARD";
+  const isRes = inputHint ? inputHint.residential_delivery : document.getElementById("f_residential").checked;
+  const routeEl = document.getElementById("q_routeVisualizer");
+  routeEl.innerHTML = `
+    <div class="route-node">
+      <div class="route-pin">📍</div>
+      <div><small>Origin Hub</small><strong>${originZip}</strong></div>
+    </div>
+    <div class="route-corridor">
+      <div class="route-corridor-pills">
+        <span class="corridor-pill">${q.zone ? "🧭 Zone " + q.zone : "⏳ Zone Pending"}</span>
+        <span class="corridor-pill corridor-pill-soft">🚚 ${serviceName}</span>
+        ${q.billable_weight_lb ? `<span class="corridor-pill corridor-pill-soft">⚖️ ${q.billable_weight_lb} lb Billable</span>` : ""}
+      </div>
+      <div class="route-line"></div>
+    </div>
+    <div class="route-node">
+      <div style="text-align:right"><small>${isRes ? "🏠 Residential Drop" : "🏭 Commercial Dock"}</small><strong>${destZip}</strong></div>
+      <div class="route-pin">🏁</div>
+    </div>
+  `;
 
   // Workflow Trace
   const traceEl = document.getElementById("q_workflowTrace");
@@ -249,28 +274,59 @@ function renderQuote(q) {
 
   // Explanation
   document.getElementById("q_explainProvider").textContent = q.ai_metadata?.explanation_provider
-    ? `(${q.ai_metadata.explanation_provider})`
+    ? q.ai_metadata.explanation_provider
     : "";
   document.getElementById("q_explanationText").textContent = q.explanation;
 
-  // Breakdown & Charges
+  // Breakdown, Cost Composition Bar & Charges
   const calcSec = document.getElementById("q_calculationSection");
+  const costBarEl = document.getElementById("q_costBarContainer");
   if (q.breakdown) {
     calcSec.classList.remove("hidden");
     const bd = q.breakdown;
+    const dimGoverns = bd.total_dimensional_weight_lb > bd.total_actual_weight_lb;
     document.getElementById("q_kpiRow").innerHTML = `
-      <div class="mini-kpi"><span>Rating Zone</span><strong>Zone ${bd.zone}</strong></div>
-      <div class="mini-kpi"><span>Actual Weight</span><strong>${bd.total_actual_weight_lb} lb</strong></div>
-      <div class="mini-kpi"><span>Dim Weight</span><strong>${bd.total_dimensional_weight_lb} lb</strong></div>
-      <div class="mini-kpi"><span>Billable Weight</span><strong>${bd.billable_weight_lb} lb</strong></div>
-      <div class="mini-kpi"><span>Weight Break</span><strong>${bd.weight_break} lb</strong></div>
-      <div class="mini-kpi"><span>Min Floor Applied</span><strong>${bd.minimum_charge_applied ? "YES ($" + bd.minimum_charge + ")" : "No"}</strong></div>
+      <div class="mini-kpi"><span>🧭 Rating Zone</span><strong>Zone ${bd.zone}</strong></div>
+      <div class="mini-kpi"><span>📦 Actual Wt</span><strong>${bd.total_actual_weight_lb} lb</strong></div>
+      <div class="mini-kpi"><span>📐 Dim Wt (/139)</span><strong>${bd.total_dimensional_weight_lb} lb</strong></div>
+      <div class="mini-kpi mini-kpi-highlight"><span>⚖️ Billable Wt</span><strong>${bd.billable_weight_lb} lb ${dimGoverns ? "(Dim)" : "(Act)"}</strong></div>
+      <div class="mini-kpi"><span>📊 Weight Tier</span><strong>${bd.weight_break} lb</strong></div>
+      <div class="mini-kpi"><span>🛡️ Min Floor</span><strong>${bd.minimum_charge_applied ? "Applied ($" + bd.minimum_charge + ")" : "Not Needed"}</strong></div>
     `;
+
+    // Customer Cost Composition Bar
+    const total = Math.max(bd.total_amount || 1, 0.01);
+    const baseAmt = bd.adjusted_base || 0;
+    const fuelAmt = bd.fuel_charge || 0;
+    const accAmt = (bd.residential_charge || 0) + (bd.oversize_charge || 0);
+    const pBase = ((baseAmt / total) * 100).toFixed(1);
+    const pFuel = ((fuelAmt / total) * 100).toFixed(1);
+    const pAcc = ((accAmt / total) * 100).toFixed(1);
+    costBarEl.innerHTML = `
+      <div class="cost-bar-track">
+        <div class="cost-seg-base" style="width:${pBase}%" title="Net Base: $${baseAmt.toFixed(2)}"></div>
+        <div class="cost-seg-fuel" style="width:${pFuel}%" title="Fuel: $${fuelAmt.toFixed(2)}"></div>
+        <div class="cost-seg-acc" style="width:${pAcc}%" title="Accessorials: $${accAmt.toFixed(2)}"></div>
+      </div>
+      <div class="cost-legend">
+        <span><i class="legend-dot cost-seg-base"></i>Net Base Freight: $${baseAmt.toFixed(2)} (${pBase}%)</span>
+        <span><i class="legend-dot cost-seg-fuel"></i>Fuel Surcharge (${bd.fuel_percentage}%): $${fuelAmt.toFixed(2)} (${pFuel}%)</span>
+        <span><i class="legend-dot cost-seg-acc"></i>Service Add-Ons: $${accAmt.toFixed(2)} (${pAcc}%)</span>
+      </div>
+    `;
+
+    const chargeIcon = (code) => {
+      if (code.includes("FUEL")) return "⛽";
+      if (code.includes("RES")) return "🏠";
+      if (code.includes("OVR")) return "📐";
+      return "🚚";
+    };
+
     document.getElementById("q_chargesBody").innerHTML = (q.charges || [])
       .map(
         (c) => `
         <tr>
-          <td><strong>${c.code}</strong></td>
+          <td><strong>${chargeIcon(c.code)} ${c.code}</strong></td>
           <td>${c.description}<br/><small class="muted">${c.formula_detail}</small></td>
           <td><code>${c.rule_id}</code></td>
           <td class="num"><strong>$${c.amount.toFixed(2)}</strong></td>
@@ -286,9 +342,9 @@ function renderQuote(q) {
     .map(
       (ev) => `
       <div class="evidence-card">
-        <strong>[${ev.category}] ${ev.rule_id}</strong> — <em>${ev.source_file}</em>
-        ${ev.similarity_score ? `<span class="count-chip">sim=${ev.similarity_score}</span>` : ""}
-        <div>${ev.detail}</div>
+        <strong>${ev.category === "SEMANTIC_CLAUSE" ? "🧠" : "📜"} [${ev.category}] ${ev.rule_id}</strong> — <em>${ev.source_file}</em>
+        ${ev.similarity_score ? `<span class="count-chip">match=${ev.similarity_score}</span>` : ""}
+        <div style="margin-top:0.2rem">${ev.detail}</div>
       </div>`
     )
     .join("");
@@ -298,16 +354,16 @@ function renderQuote(q) {
   const bookBanner = document.getElementById("bookingConfirmationBanner");
   if (q.status === "BOOKED" && q.booking_reference) {
     bookBtn.disabled = true;
-    bookBtn.textContent = `Booked (${q.booking_reference})`;
-    bookBanner.textContent = `Confirmed Carrier Booking Reference: ${q.booking_reference} (Approved by ${q.approved_by})`;
+    bookBtn.textContent = `✅ Carrier Booked (${q.booking_reference})`;
+    bookBanner.textContent = `🚚 Confirmed Carrier Dispatch Booking: ${q.booking_reference} · Authorized by ${q.approved_by}`;
     bookBanner.classList.remove("hidden");
   } else if (q.status === "APPROVED" || q.status === "OVERRIDDEN") {
     bookBtn.disabled = false;
-    bookBtn.textContent = "Submit Approved Quote to Mock Booking";
+    bookBtn.textContent = "🚚 Book Carrier Dispatch Now";
     bookBanner.classList.add("hidden");
   } else {
     bookBtn.disabled = true;
-    bookBtn.textContent = "Locked: Human Approval Required Before Booking";
+    bookBtn.textContent = "🔒 Approve Quote First to Book Carrier";
     bookBanner.classList.add("hidden");
   }
 }
@@ -328,9 +384,9 @@ async function submitMissingDataFix() {
     const updated = await apiFetch(`/api/v1/quotes/${currentQuote.quote_id}/supply-missing-data`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ updated_shipment: payload, note: "Supplied missing package height via CSR Workbench" }),
+      body: JSON.stringify({ updated_shipment: payload, note: "Supplied missing package height via Quote Studio" }),
     });
-    renderQuote(updated);
+    renderQuote(updated, payload);
     showToast(`Re-rated ${updated.shipment_id} -> $${updated.total_amount?.toFixed(2)}`);
     refreshQueueBadge();
   } catch (err) {
@@ -376,7 +432,7 @@ async function submitSpecialistOverride() {
       }),
     });
     renderQuote(updated);
-    showToast(`Specialist Override applied -> New Total $${updated.total_amount?.toFixed(2)}`);
+    showToast(`Commercial Override applied -> New Total $${updated.total_amount?.toFixed(2)}`);
   } catch (err) {
     showToast(err.message, true);
   }
@@ -413,13 +469,13 @@ async function loadApprovalQueue() {
       (q) => `
       <tr>
         <td><code>${q.quote_id}</code></td>
-        <td><strong>${q.shipment_id}</strong></td>
+        <td><strong>📦 ${q.shipment_id}</strong></td>
         <td>${q.customer_id}</td>
-        <td>${q.zone ? `Zone ${q.zone} / ${q.billable_weight_lb} lb` : "—"}</td>
-        <td><span class="status-badge">${q.status}</span></td>
-        <td>${q.requires_human_review ? "⚠️ Specialist" : "Standard"}</td>
+        <td>${q.zone ? `Zone ${q.zone} · ${q.billable_weight_lb} lb` : "—"}</td>
+        <td><span class="status-badge ${q.status === "APPROVED" || q.status === "OVERRIDDEN" ? "status-approved" : q.status === "BOOKED" ? "status-booked" : ""}">${q.status}</span></td>
+        <td>${q.requires_human_review ? "⚠️ Specialist" : "✅ Standard"}</td>
         <td class="num"><strong>${q.total_amount != null ? "$" + q.total_amount.toFixed(2) : "—"}</strong></td>
-        <td><button class="btn btn-outline btn-xs" onclick="openQuoteInWorkbench('${q.quote_id}')">Inspect / Review</button></td>
+        <td><button class="btn btn-outline btn-xs" onclick="openQuoteInWorkbench('${q.quote_id}')">Inspect →</button></td>
       </tr>`
     )
     .join("");
@@ -434,7 +490,7 @@ async function openQuoteInWorkbench(quoteId) {
 async function loadDecisionLogs() {
   const data = await apiFetch("/api/v1/decision-logs?limit=80");
   const badge = document.getElementById("hashChainBadge");
-  badge.textContent = data.hash_chain_verified ? "SHA-256 CHAIN VERIFIED INTACT" : "CHAIN TAMPER DETECTED";
+  badge.textContent = data.hash_chain_verified ? "🔒 SHA-256 CHAIN VERIFIED INTACT" : "⚠️ CHAIN TAMPER DETECTED";
   badge.className = `status-badge ${data.hash_chain_verified ? "status-approved" : "status-danger"}`;
 
   document.getElementById("auditTableBody").innerHTML = (data.logs || [])
@@ -453,16 +509,16 @@ async function loadDecisionLogs() {
 }
 
 async function runFullBenchmark() {
-  showToast("Running all 36 benchmark & natural-language evaluation cases...");
+  showToast("Running all 36 benchmark & natural-language evaluation scenarios...");
   try {
     const res = await apiFetch("/api/v1/evaluation/run-benchmark", { method: "POST" });
     const s = res.summary;
     document.getElementById("benchmarkSummaryCards").innerHTML = `
-      <div class="mini-kpi"><span>First-Pass Accuracy</span><strong>${s.first_pass_accuracy_pct}% (${s.passed_cases}/${s.total_test_cases})</strong></div>
-      <div class="mini-kpi"><span>Max Price Variance</span><strong>$${s.max_price_variance_usd.toFixed(2)}</strong></div>
-      <div class="mini-kpi"><span>Avg Latency</span><strong>${s.avg_execution_latency_ms} ms</strong></div>
-      <div class="mini-kpi"><span>Pilot Hypothesis (&ge;95%)</span><strong>${s.target_hypothesis_95pct_met ? "MET ✅" : "BELOW"}</strong></div>
-      <div class="mini-kpi"><span>Est. Time Saved</span><strong>${s.estimated_rating_time_reduction_pct}%</strong></div>
+      <div class="mini-kpi mini-kpi-highlight"><span>🎯 First-Pass Accuracy</span><strong>${s.first_pass_accuracy_pct}% (${s.passed_cases}/${s.total_test_cases})</strong></div>
+      <div class="mini-kpi"><span>💵 Max Price Variance</span><strong>$${s.max_price_variance_usd.toFixed(2)}</strong></div>
+      <div class="mini-kpi"><span>⚡ Avg Latency</span><strong>${s.avg_execution_latency_ms} ms</strong></div>
+      <div class="mini-kpi"><span>🏆 Pilot Target (&ge;95%)</span><strong>${s.target_hypothesis_95pct_met ? "MET ✅" : "BELOW"}</strong></div>
+      <div class="mini-kpi"><span>⏱️ Time Reduction</span><strong>${s.estimated_rating_time_reduction_pct}%</strong></div>
     `;
     document.getElementById("benchmarkTableBody").innerHTML = res.cases
       .map(
@@ -533,40 +589,40 @@ async function loadTelemetry() {
   const t = data.telemetry;
   document.getElementById("pillarsContainer").innerHTML = `
     <div class="pillar-card">
-      <h3>1. BUILD</h3>
+      <h3>✨ 1. BUILD (Gemini 3.1 + ADK)</h3>
       <ul>
         <li><strong>Orchestrator:</strong> ${p.build.orchestrator}</li>
-        <li><strong>Fast LLM:</strong> ${p.build.llm_fast_model} (Live API: ${p.build.live_gemini_connected ? "Active" : "Deterministic Fallback Ready"})</li>
-        <li><strong>Embeddings:</strong> ${p.build.embedding_model}</li>
+        <li><strong>Flagship Reasoning LLM:</strong> <code>${p.build.llm_reasoning_model}</code></li>
+        <li><strong>Fast Agentic LLM:</strong> <code>${p.build.llm_fast_model}</code> (${p.build.live_gemini_connected ? "Vertex AI Live" : "Fallback Ready"})</li>
+        <li><strong>Embeddings:</strong> <code>${p.build.embedding_model}</code></li>
         <li><strong>Rules Engine:</strong> ${p.build.authoritative_math_engine}</li>
-        <li><strong>Protocols:</strong> ${p.build.protocols.join(", ")}</li>
       </ul>
     </div>
     <div class="pillar-card">
-      <h3>2. SCALE &amp; CACHING</h3>
+      <h3>🚀 2. SCALE &amp; CACHING</h3>
       <ul>
-        <li><strong>Runtime:</strong> ${p.scale.runtime}</li>
-        <li><strong>Active Data Version:</strong> ${p.scale.data_version_tag}</li>
-        <li><strong>Overall Cache Hit Ratio:</strong> ${(p.scale.cache.overall_hit_ratio * 100).toFixed(1)}%</li>
+        <li><strong>Serverless Runtime:</strong> ${p.scale.runtime}</li>
+        <li><strong>Active Data Version:</strong> <code>${p.scale.data_version_tag}</code></li>
+        <li><strong>Cache Hit Ratio:</strong> ${(p.scale.cache.overall_hit_ratio * 100).toFixed(1)}%</li>
         <li><strong>Cache Hits / Misses:</strong> ${p.scale.cache.total_hits} / ${p.scale.cache.total_misses}</li>
       </ul>
     </div>
     <div class="pillar-card">
-      <h3>3. GOVERN &amp; SECURITY</h3>
+      <h3>🛡️ 3. GOVERN &amp; SECURITY</h3>
       <ul>
-        <li><strong>Model Armor Guardrails:</strong> Enabled (${t.counters.model_armor_block_count} threats blocked)</li>
+        <li><strong>Model Armor Guardrails:</strong> Enabled (${t.counters.model_armor_block_count} blocked)</li>
         <li><strong>Zero-LLM-Arithmetic:</strong> Strictly Enforced</li>
-        <li><strong>Mandatory HITL Gate:</strong> Enforced (${t.counters.human_approval_count} approved, ${t.counters.human_override_count} overridden)</li>
-        <li><strong>Audit Integrity:</strong> ${p.govern.audit_log_integrity}</li>
+        <li><strong>Mandatory HITL Gate:</strong> ${t.counters.human_approval_count} approved · ${t.counters.human_override_count} overridden</li>
+        <li><strong>Ledger Integrity:</strong> ${p.govern.audit_log_integrity}</li>
       </ul>
     </div>
     <div class="pillar-card">
-      <h3>4. OPTIMIZE &amp; OBSERVABILITY</h3>
+      <h3>📈 4. OPTIMIZE &amp; CLOUD TRACE</h3>
       <ul>
-        <li><strong>Total Requests:</strong> ${t.counters.rating_request_count} (Booked: ${t.counters.mock_booking_count})</li>
+        <li><strong>Total Rated Quotes:</strong> ${t.counters.rating_request_count} (Booked: ${t.counters.mock_booking_count})</li>
         <li><strong>Latency P50 / P95:</strong> ${t.kpis.p50_calculation_latency_ms} ms / ${t.kpis.p95_calculation_latency_ms} ms</li>
         <li><strong>SLA (&lt;5000ms):</strong> ${t.kpis.sla_under_5s_met ? "HEALTHY ✅" : "BREACH"}</li>
-        <li><strong>MCP / A2A Calls:</strong> ${t.counters.mcp_tool_call_count} MCP · ${t.counters.a2a_task_count} A2A</li>
+        <li><strong>Agent Protocols:</strong> ${t.counters.mcp_tool_call_count} MCP · ${t.counters.a2a_task_count} A2A</li>
       </ul>
     </div>
   `;

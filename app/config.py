@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    """Application configuration supporting local dev and GCP Cloud Run."""
+    """Application configuration supporting local dev and GCP Cloud Run with latest Gemini 3.x models."""
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),
@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "Shipment Rating Agent"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     environment: str = "development"  # development | staging | production
     host: str = "0.0.0.0"
     port: int = 8080
@@ -31,13 +31,16 @@ class Settings(BaseSettings):
     data_dir: Path = BASE_DIR / "data"
     database_url: str = f"sqlite:///{(BASE_DIR / 'shipment_rating.db').as_posix()}"
 
-    # Google Cloud & Gemini / Vertex AI
+    # Latest Google Cloud & Vertex AI Gemini 3.1 / Gemini 3 + Gemini Embedding Models
     google_cloud_project: Optional[str] = None
     google_cloud_location: str = "us-central1"
+    google_cloud_global_location: str = "global"
     use_vertex_ai: bool = False
     gemini_api_key: Optional[str] = None
-    gemini_fast_model: str = "gemini-2.5-flash"
-    gemini_reasoning_model: str = "gemini-2.5-pro"
+    gemini_fast_model: str = "gemini-3-flash-preview"
+    gemini_reasoning_model: str = "gemini-3.1-pro-preview"
+    gemini_fallback_pro_model: str = "gemini-2.5-pro"
+    gemini_fallback_flash_model: str = "gemini-2.5-flash"
     gemini_embedding_model: str = "gemini-embedding-001"
     gcs_bucket_name: Optional[str] = None
 
