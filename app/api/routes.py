@@ -457,3 +457,153 @@ def run_vertex_agent_simulation(
     from app.services.gcp_enterprise_services import model_garden_sim_service
 
     return model_garden_sim_service.run_agent_trajectory_simulation()
+
+
+# --- 7. Enterprise Live Logistics APIs, Multi-Modal, Competitors & 1-Year (5-Lakh) Contracts ---
+
+from pydantic import BaseModel, Field
+
+
+class MultiModalMarketQuoteInput(BaseModel):
+    origin_postal_code: str = Field(default="10001")
+    destination_postal_code: str = Field(default="60601")
+    length: float = Field(default=24.0, gt=0)
+    width: float = Field(default=18.0, gt=0)
+    height: float = Field(default=16.0, gt=0)
+    weight: float = Field(default=42.0, gt=0)
+    units: str = Field(default="IMPERIAL")  # IMPERIAL | METRIC
+    quantity: int = Field(default=1, ge=1)
+    transport_mode: str = Field(default="VEHICLE_TRANSPORT")  # VEHICLE_TRANSPORT | TRAINS | AIRLINES
+    customer_identifier: str = Field(default="CUST-001")
+    demand_regime: str = Field(default="NORMAL")  # OFF_PEAK | NORMAL | HIGH_DEMAND | PEAK_SURGE
+    residential_delivery: bool = Field(default=True)
+    currency: str = Field(default="USD")  # USD | INR | EUR | GBP | CAD
+    allow_network: bool = Field(default=True)
+
+
+class SpaceVsWeightCompareInput(BaseModel):
+    origin_postal_code: str = Field(default="10001")
+    destination_postal_code: str = Field(default="90001")
+    case_a_weight_kg: float = Field(default=10.0, gt=0)
+    case_a_length_cm: float = Field(default=80.0, gt=0)
+    case_a_width_cm: float = Field(default=60.0, gt=0)
+    case_a_height_cm: float = Field(default=60.0, gt=0)
+    case_b_weight_kg: float = Field(default=50.0, gt=0)
+    case_b_length_cm: float = Field(default=35.0, gt=0)
+    case_b_width_cm: float = Field(default=30.0, gt=0)
+    case_b_height_cm: float = Field(default=25.0, gt=0)
+    customer_identifier: str = Field(default="CUST-001")
+    allow_network: bool = Field(default=True)
+
+
+class AnnualEnterpriseContractInput(BaseModel):
+    customer_name_or_id: str = Field(default="CUST-003 (Bharat & Global Supply Chain)")
+    annual_boxes: int = Field(default=500_000, ge=1)
+    avg_weight_kg: float = Field(default=8.5, gt=0)
+    avg_length_cm: float = Field(default=40.0, gt=0)
+    avg_width_cm: float = Field(default=30.0, gt=0)
+    avg_height_cm: float = Field(default=25.0, gt=0)
+    vehicle_share_pct: float = Field(default=70.0, ge=0, le=100)
+    train_share_pct: float = Field(default=20.0, ge=0, le=100)
+    airline_share_pct: float = Field(default=10.0, ge=0, le=100)
+    residential_share_pct: float = Field(default=35.0, ge=0, le=100)
+    allow_network: bool = Field(default=True)
+
+
+@api_router.get("/enterprise/agents")
+def list_enterprise_specialized_agents(
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Return all 8 specialized industrial agents, their roles, deterministic boundaries, and HITL guardrails."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    return enterprise_market_engine.get_agent_roster()
+
+
+@api_router.get("/enterprise/live-corridor")
+def get_live_logistics_corridor_telemetry(
+    origin_postal_code: str = Query(default="10001"),
+    destination_postal_code: str = Query(default="60601"),
+    allow_network: bool = Query(default=True),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Fetch real-time Postal Geo, OSRM Highway Distance, U.S. EIA Diesel, Open-Meteo Weather & FX APIs."""
+    from app.services.live_logistics_api_service import live_logistics_api
+
+    return live_logistics_api.get_corridor_live_snapshot(
+        origin_postal=origin_postal_code,
+        dest_postal=destination_postal_code,
+        allow_network=allow_network,
+    )
+
+
+@api_router.post("/enterprise/multimodal-quote")
+def create_multimodal_live_competitor_quote(
+    req: MultiModalMarketQuoteInput,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Deterministically calculate Vehicle Road, Trains Rail & Airlines quotes + Live Market Competitor Benchmarks."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "multimodal_market_quote")
+    try:
+        return enterprise_market_engine.calculate_multimodal_live_market_quote(**req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+
+
+@api_router.post("/enterprise/space-vs-weight-compare")
+def compare_space_vs_weight_physics(
+    req: SpaceVsWeightCompareInput,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Compare Case A (10 kg bulky high-space) vs Case B (50 kg compact low-space) on identical lane A -> M."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    return enterprise_market_engine.compare_space_vs_weight_same_lane(
+        origin_postal_code=req.origin_postal_code,
+        destination_postal_code=req.destination_postal_code,
+        case_a_weight_kg=req.case_a_weight_kg,
+        case_a_dims_cm=(req.case_a_length_cm, req.case_a_width_cm, req.case_a_height_cm),
+        case_b_weight_kg=req.case_b_weight_kg,
+        case_b_dims_cm=(req.case_b_length_cm, req.case_b_width_cm, req.case_b_height_cm),
+        customer_identifier=req.customer_identifier,
+        allow_network=req.allow_network,
+    )
+
+
+@api_router.get("/enterprise/identify-customer")
+def identify_enterprise_customer_account(
+    query: str = Query(default="orders@acmeretail.com"),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Auto-identify B2B customer profile, contract tier, surge cap & Memory Bank history from email/domain/name."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    return enterprise_market_engine.identify_customer(identifier_or_text=query)
+
+
+@api_router.post("/enterprise/annual-contract-quote")
+def generate_annual_5lakh_enterprise_quote(
+    req: AnnualEnterpriseContractInput,
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Generate deterministic 1-Year Nationwide Contract Quotation (e.g., 5,00,000 / 5 Lakh boxes) with Volume Discounts."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    require_roles(principal, {UserRole.CSR, UserRole.RATING_SPECIALIST, UserRole.ADMIN}, "annual_contract_quote")
+    try:
+        return enterprise_market_engine.generate_annual_enterprise_contract_quote(**req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+
+
+@api_router.get("/enterprise/dashboard")
+def get_live_dynamic_enterprise_dashboard(
+    allow_network: bool = Query(default=True),
+    principal: AuthenticatedPrincipal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Return dynamic live operational KPIs, live EIA Diesel/FX macro feeds, customer directory & agent roster count."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    return enterprise_market_engine.get_dynamic_enterprise_dashboard(allow_network=allow_network)

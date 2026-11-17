@@ -196,14 +196,14 @@ code, pre {
 
 /* --- STYLISH ICON NAVIGATION TABS --- */
 .tab-nav {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
-  padding: 0 1.75rem;
+  padding: 0 1rem;
   display: flex;
   justify-content: center;
-  gap: 0.35rem;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 0.25rem;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -213,15 +213,15 @@ code, pre {
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
-  padding: 0.88rem 1.05rem;
-  font-size: 0.86rem;
+  padding: 0.76rem 0.85rem;
+  font-size: 0.81rem;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 0.48rem;
+  gap: 0.4rem;
   transition: all 0.18s ease;
 }
 
@@ -1146,3 +1146,52 @@ input:focus, select:focus, textarea:focus {
 
 .muted { color: var(--muted); font-size: 0.82rem; }
 .hidden { display: none !important; }
+
+/* --- ENTERPRISE MULTI-MODAL, COMPETITOR & CONTRACT ENHANCEMENTS --- */
+.chip-accent {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #6ee7b7;
+}
+.chip-accent:hover {
+  background: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+
+.selected-mode-row td {
+  background: rgba(219, 234, 254, 0.45) !important;
+  font-weight: 600;
+}
+
+.physics-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #cbd5e1;
+  border-top: 4px solid #2563eb;
+  border-radius: 12px;
+  padding: 1rem;
+  font-size: 0.84rem;
+}
+.physics-card.physics-weight {
+  border-top-color: #059669;
+}
+.physics-card h4 {
+  font-size: 0.94rem;
+  margin-bottom: 0.5rem;
+  color: #0f172a;
+}
+.physics-card ul {
+  padding-left: 1.15rem;
+  margin-bottom: 0.55rem;
+}
+.physics-card li {
+  margin-bottom: 0.28rem;
+}
+.customer-id-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.8rem;
+  color: #1e3a8a;
+}

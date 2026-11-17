@@ -93,6 +93,48 @@ def hybrid_search_tariff_clauses_tool(query: str) -> Dict[str, Any]:
     return hybrid_rag_service.search(query=query, top_k=4)
 
 
+def multimodal_live_competitor_quote_tool(
+    origin_postal_code: str,
+    destination_postal_code: str,
+    length: float,
+    width: float,
+    height: float,
+    weight: float,
+    units: str = "IMPERIAL",
+    transport_mode: str = "VEHICLE_TRANSPORT",
+    customer_identifier: str = "CUST-001",
+) -> Dict[str, Any]:
+    """Deterministically price Vehicle Road, Rail Trains & Airlines using live EIA Diesel/OSRM APIs and compare against UPS/FedEx/DHL."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    return enterprise_market_engine.calculate_multimodal_live_market_quote(
+        origin_postal_code=origin_postal_code,
+        destination_postal_code=destination_postal_code,
+        length=length,
+        width=width,
+        height=height,
+        weight=weight,
+        units=units,
+        transport_mode=transport_mode,
+        customer_identifier=customer_identifier,
+    )
+
+
+def annual_enterprise_contract_quote_tool(
+    customer_name_or_id: str = "CUST-003",
+    annual_boxes: int = 500000,
+    avg_weight_kg: float = 8.5,
+) -> Dict[str, Any]:
+    """Generate deterministic 1-year nationwide high-volume quotation (e.g., 5,00,000 / 5 Lakh boxes) with volume tier discounts."""
+    from app.services.enterprise_market_engine import enterprise_market_engine
+
+    return enterprise_market_engine.generate_annual_enterprise_contract_quote(
+        customer_name_or_id=customer_name_or_id,
+        annual_boxes=annual_boxes,
+        avg_weight_kg=avg_weight_kg,
+    )
+
+
 ADK_SYSTEM_INSTRUCTION = """You are the Shipment Rating Agent (Team TTLH) running on Google Cloud Vertex AI Agent Engine & Gemini 3.1.
 STRICT OPERATING PRINCIPLES:
 1. Rules calculate; AI assists: NEVER calculate dimensional weight, discounts, fuel surcharges, or totals yourself. ALWAYS call `calculate_deterministic_quote_tool`.
@@ -121,6 +163,8 @@ def create_google_adk_agent() -> Optional[Any]:
                 get_decision_audit_log_tool,
                 recall_customer_memory_tool,
                 hybrid_search_tariff_clauses_tool,
+                multimodal_live_competitor_quote_tool,
+                annual_enterprise_contract_quote_tool,
             ],
         )
     except Exception:
@@ -151,5 +195,7 @@ def get_adk_metadata() -> Dict[str, Any]:
             "get_decision_audit_log_tool",
             "recall_customer_memory_tool",
             "hybrid_search_tariff_clauses_tool",
+            "multimodal_live_competitor_quote_tool",
+            "annual_enterprise_contract_quote_tool",
         ],
     }

@@ -41,6 +41,8 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     if (target === "queue") loadApprovalQueue();
     if (target === "audit") loadDecisionLogs();
     if (target === "governance") loadTelemetry();
+    if (target === "live-market") initLiveMarketTab();
+    if (target === "enterprise") initEnterpriseTab();
   });
 });
 
@@ -777,6 +779,412 @@ async function invokeSampleA2ATask() {
   });
   document.getElementById("protocolInspectorOutput").textContent = JSON.stringify(res, null, 2);
   loadTelemetry();
+}
+
+// ============================================================================
+// TAB 6: LIVE LOGISTICS APIS, MULTI-MODAL (AIR / TRAIN / VEHICLE) & COMPETITORS
+// ============================================================================
+
+let _liveMarketInitialized = false;
+function initLiveMarketTab() {
+  if (!_liveMarketInitialized) {
+    _liveMarketInitialized = true;
+    runMultiModalMarketQuote();
+    runSpaceVsWeightComparison();
+  }
+}
+
+function ccySymbol(ccy) {
+  return { USD: "$", INR: "₹", EUR: "€", GBP: "£", CAD: "C$" }[ccy] || "$";
+}
+
+function loadMarketPreset(kind) {
+  if (kind === "road") {
+    document.getElementById("mm_customer").value = "orders@acmeretail.com (CUST-001)";
+    document.getElementById("mm_origin").value = "10001";
+    document.getElementById("mm_dest").value = "60601";
+    document.getElementById("mm_mode").value = "VEHICLE_TRANSPORT";
+    document.getElementById("mm_demand").value = "NORMAL";
+    document.getElementById("mm_units").value = "IMPERIAL";
+    document.getElementById("mm_len").value = 24;
+    document.getElementById("mm_wid").value = 18;
+    document.getElementById("mm_hei").value = 16;
+    document.getElementById("mm_wt").value = 42;
+    document.getElementById("mm_qty").value = 1;
+    document.getElementById("mm_res").checked = true;
+  } else if (kind === "air") {
+    document.getElementById("mm_customer").value = "dispatch@northwind.com (CUST-002)";
+    document.getElementById("mm_origin").value = "90001";
+    document.getElementById("mm_dest").value = "10001";
+    document.getElementById("mm_mode").value = "AIRLINES";
+    document.getElementById("mm_demand").value = "NORMAL";
+    document.getElementById("mm_units").value = "IMPERIAL";
+    document.getElementById("mm_len").value = 22;
+    document.getElementById("mm_wid").value = 18;
+    document.getElementById("mm_hei").value = 14;
+    document.getElementById("mm_wt").value = 35;
+    document.getElementById("mm_qty").value = 2;
+    document.getElementById("mm_res").checked = false;
+  } else if (kind === "rail") {
+    document.getElementById("mm_customer").value = "CUST-003 (Bharat & Global Supply Chain)";
+    document.getElementById("mm_origin").value = "75001";
+    document.getElementById("mm_dest").value = "98101";
+    document.getElementById("mm_mode").value = "TRAINS";
+    document.getElementById("mm_demand").value = "OFF_PEAK";
+    document.getElementById("mm_units").value = "METRIC";
+    document.getElementById("mm_len").value = 75;
+    document.getElementById("mm_wid").value = 55;
+    document.getElementById("mm_hei").value = 50;
+    document.getElementById("mm_wt").value = 28;
+    document.getElementById("mm_qty").value = 3;
+    document.getElementById("mm_res").checked = false;
+  } else if (kind === "surge") {
+    document.getElementById("mm_customer").value = "orders@acmeretail.com (CUST-001 Strategic Surge Cap)";
+    document.getElementById("mm_origin").value = "10001";
+    document.getElementById("mm_dest").value = "94105";
+    document.getElementById("mm_mode").value = "VEHICLE_TRANSPORT";
+    document.getElementById("mm_demand").value = "PEAK_SURGE";
+    document.getElementById("mm_units").value = "IMPERIAL";
+    document.getElementById("mm_len").value = 28;
+    document.getElementById("mm_wid").value = 20;
+    document.getElementById("mm_hei").value = 18;
+    document.getElementById("mm_wt").value = 48;
+    document.getElementById("mm_qty").value = 1;
+    document.getElementById("mm_res").checked = true;
+  }
+  runMultiModalMarketQuote();
+}
+
+async function runMultiModalMarketQuote() {
+  const payload = {
+    origin_postal_code: document.getElementById("mm_origin").value.trim(),
+    destination_postal_code: document.getElementById("mm_dest").value.trim(),
+    length: parseFloat(document.getElementById("mm_len").value),
+    width: parseFloat(document.getElementById("mm_wid").value),
+    height: parseFloat(document.getElementById("mm_hei").value),
+    weight: parseFloat(document.getElementById("mm_wt").value),
+    units: document.getElementById("mm_units").value,
+    quantity: parseInt(document.getElementById("mm_qty").value || "1", 10),
+    transport_mode: document.getElementById("mm_mode").value,
+    customer_identifier: document.getElementById("mm_customer").value.trim(),
+    demand_regime: document.getElementById("mm_demand").value,
+    residential_delivery: document.getElementById("mm_res").checked,
+    currency: document.getElementById("mm_currency").value,
+    allow_network: true,
+  };
+
+  try {
+    const res = await apiFetch("/api/v1/enterprise/multimodal-quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const live = res.live_api_telemetry;
+    const sel = res.selected_mode_quote;
+    const ev = res.market_evaluation_metrics;
+    const sym = ccySymbol(sel.currency);
+    const fxRate = live.fx_market.rates[sel.currency] || 1.0;
+
+    document.getElementById("liveFeedsStatusBadge").textContent =
+      `🌐 ${live.live_feeds_connected}/${live.total_feeds} LIVE PUBLIC APIS (${live.fetch_latency_ms} ms)`;
+
+    document.getElementById("liveApiTelemetryCards").innerHTML = `
+      <div class="mini-kpi mini-kpi-highlight">
+        <span>📍 Zippopotam Live Hubs</span>
+        <strong>${escapeAttrHtml(live.origin_hub.city)}, ${escapeAttrHtml(live.origin_hub.state)} → ${escapeAttrHtml(live.destination_hub.city)}, ${escapeAttrHtml(live.destination_hub.state)}</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🛣️ OSRM Live Highway</span>
+        <strong>${live.routing.road_distance_miles} mi (${live.routing.highway_drive_hours} hrs)</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>⛽ U.S. EIA Weekly Diesel</span>
+        <strong>$${live.fuel_market.us_on_highway_diesel_usd_per_gal}/gal (${live.fuel_market.derived_market_fuel_surcharge_pct}% FSC)</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🌦️ Open-Meteo Corridor</span>
+        <strong>${live.destination_weather.temperature_c}°C · ${live.destination_weather.corridor_risk}</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>💱 Live Global FX</span>
+        <strong>1 USD = ₹${live.fx_market.rates.INR} · €${live.fx_market.rates.EUR}</strong>
+      </div>
+    `;
+
+    const prof = res.customer_intelligence.profile;
+    document.getElementById("mm_quoteId").textContent = `${sel.icon} ${res.market_quote_id} · Zone ${res.zone}`;
+    document.getElementById("mm_corridorMeta").textContent =
+      `${prof.company_name} (${prof.tier} · ${prof.contract_discount_pct}% Disc · Surge Cap ${prof.surge_cap_multiplier}x)`;
+    document.getElementById("mm_winBadge").textContent =
+      `WIN RATE ${ev.competitor_price_win_rate_pct}% VS MARKET`;
+    document.getElementById("mm_totalDisplay").textContent =
+      `${sym}${sel.total_converted.toFixed(2)} ${sel.currency !== "USD" ? "($" + sel.total_usd.toFixed(2) + ")" : ""}`;
+
+    document.getElementById("mmEvalKpis").innerHTML = `
+      <div class="mini-kpi mini-kpi-highlight">
+        <span>💰 Savings vs Market Avg</span>
+        <strong>$${ev.customer_savings_vs_market_avg_usd.toFixed(2)} (${ev.customer_savings_vs_market_avg_pct}%)</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>📊 Market Avg / Lowest</span>
+        <strong>$${ev.market_competitor_avg_usd.toFixed(2)} / $${ev.lowest_competitor_usd.toFixed(2)}</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🛡️ Demand Multiplier</span>
+        <strong>${ev.contract_applied_multiplier}x ${ev.surge_cap_protection_triggered ? "(Capped!)" : ""}</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🌱 Best Value / Greenest</span>
+        <strong>${ev.recommended_cheapest_mode.replace("_TRANSPORT", "")} / ${ev.recommended_greenest_mode}</strong>
+      </div>
+    `;
+
+    document.getElementById("mmModesTableBody").innerHTML = Object.values(res.all_transport_modes)
+      .map(
+        (m) => `
+        <tr class="${m.mode === sel.mode ? "selected-mode-row" : ""}">
+          <td><strong>${m.icon} ${escapeAttrHtml(m.display_name)}</strong></td>
+          <td><code>/${m.dim_divisor_in3_lb}</code></td>
+          <td><strong>${m.billable_weight_lb} lb</strong><br/><small class="muted">${escapeAttrHtml(m.pricing_governed_by)}</small></td>
+          <td>${m.estimated_transit_days}d · <span class="attr-chip">${m.co2_emissions_kg} kg CO2e</span></td>
+          <td class="num"><strong>${sym}${m.total_converted.toFixed(2)}</strong><br/><small class="muted">$${m.cost_per_mile_usd}/mi</small></td>
+        </tr>`
+      )
+      .join("");
+
+    document.getElementById("mmCompetitorsTableBody").innerHTML = (res.competitor_benchmarks || [])
+      .map((c) => {
+        const diffUsd = c.total_usd - sel.total_usd;
+        const diffConverted = diffUsd * fxRate;
+        const win = diffUsd >= 0;
+        return `
+        <tr>
+          <td><strong>${escapeAttrHtml(c.carrier_name)}</strong><br/><small class="muted">${escapeAttrHtml(c.service_product)} (${c.estimated_transit_days}d)</small></td>
+          <td>${c.billable_weight_lb} lb <small class="muted">(/${c.dim_divisor})</small></td>
+          <td class="num">$${(c.base_charge_usd + c.accessorials_usd).toFixed(2)}</td>
+          <td class="num">$${c.fuel_surcharge_usd.toFixed(2)} <small class="muted">(${c.fuel_surcharge_pct}%${c.compounds_fuel_on_fees ? "*" : ""})</small></td>
+          <td class="num"><strong>${sym}${c.total_converted.toFixed(2)}</strong></td>
+          <td class="num"><span class="status-badge ${win ? "status-approved" : "status-danger"}">${win ? "Save " + sym + diffConverted.toFixed(2) : "+" + sym + Math.abs(diffConverted).toFixed(2)}</span></td>
+        </tr>`;
+      })
+      .join("");
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function runSpaceVsWeightComparison() {
+  const originZip = document.getElementById("mm_origin")?.value.trim() || "10001";
+  const destZip = document.getElementById("mm_dest")?.value.trim() || "90001";
+  try {
+    const res = await apiFetch("/api/v1/enterprise/space-vs-weight-compare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        origin_postal_code: originZip,
+        destination_postal_code: destZip,
+        case_a_weight_kg: 10.0,
+        case_a_length_cm: 80.0,
+        case_a_width_cm: 60.0,
+        case_a_height_cm: 60.0,
+        case_b_weight_kg: 50.0,
+        case_b_length_cm: 35.0,
+        case_b_width_cm: 30.0,
+        case_b_height_cm: 25.0,
+      }),
+    });
+
+    const a = res.case_a_light_bulky_high_space;
+    const b = res.case_b_heavy_compact_small_space;
+    const cor = res.corridor;
+
+    document.getElementById("spaceVsWeightContainer").innerHTML = `
+      <div class="physics-card">
+        <h4>📦 ${escapeAttrHtml(a.label)}</h4>
+        <p class="muted" style="margin-bottom:0.5rem">Same Route: <strong>${escapeAttrHtml(cor.location_A_origin.city)} (${cor.location_A_origin.postal_code}) → ${escapeAttrHtml(cor.location_M_destination.city)} (${cor.location_M_destination.postal_code})</strong> · Zone ${cor.zone} (${cor.highway_distance_miles} mi)</p>
+        <ul>
+          <li><strong>Scale Weight:</strong> ${a.actual_weight_kg} kg (${a.actual_weight_lb} lb) — <em>Light on scale!</em></li>
+          <li><strong>Occupied Space (Dim Wt):</strong> <strong>${a.dimensional_weight_lb} lb</strong> &rarr; Billable: <strong>${a.billable_weight_lb} lb</strong></li>
+          <li><strong>Physics Rule:</strong> <span class="status-badge">${escapeAttrHtml(a.governed_by)}</span> (+$${a.oversize_surcharge_usd.toFixed(2)} Oversize)</li>
+          <li><strong>Multi-Modal Rates:</strong> 🚚 Road <strong>$${a.vehicle_road_total_usd.toFixed(2)}</strong> · 🚆 Train <strong>$${a.trains_rail_total_usd.toFixed(2)}</strong> · ✈️ Air <strong>$${a.airlines_air_total_usd.toFixed(2)}</strong></li>
+        </ul>
+        <small>💡 <strong>Agent Recommendation:</strong> ${escapeAttrHtml(a.best_mode_recommendation)}</small>
+      </div>
+
+      <div class="physics-card physics-weight">
+        <h4>🏋️ ${escapeAttrHtml(b.label)}</h4>
+        <p class="muted" style="margin-bottom:0.5rem">Same Route: <strong>${escapeAttrHtml(cor.location_A_origin.city)} (${cor.location_A_origin.postal_code}) → ${escapeAttrHtml(cor.location_M_destination.city)} (${cor.location_M_destination.postal_code})</strong> · Zone ${cor.zone} (${cor.highway_distance_miles} mi)</p>
+        <ul>
+          <li><strong>Scale Weight:</strong> <strong>${b.actual_weight_kg} kg (${b.actual_weight_lb} lb)</strong> — <em>5x heavier deadweight!</em></li>
+          <li><strong>Occupied Space (Dim Wt):</strong> Only ${b.dimensional_weight_lb} lb &rarr; Billable: <strong>${b.billable_weight_lb} lb</strong></li>
+          <li><strong>Physics Rule:</strong> <span class="status-badge status-approved">${escapeAttrHtml(b.governed_by)}</span> ($0.00 Oversize)</li>
+          <li><strong>Multi-Modal Rates:</strong> 🚚 Road <strong>$${b.vehicle_road_total_usd.toFixed(2)}</strong> · 🚆 Train <strong>$${b.trains_rail_total_usd.toFixed(2)}</strong> · ✈️ Air <strong>$${b.airlines_air_total_usd.toFixed(2)}</strong></li>
+        </ul>
+        <small>💡 <strong>Engineering Takeaway:</strong> ${escapeAttrHtml(res.engineering_insight)}</small>
+      </div>
+    `;
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+// ============================================================================
+// TAB 7: DYNAMIC ENTERPRISE BI, CUSTOMER AUTO-ID & 1-YR (5-LAKH) CONTRACTS
+// ============================================================================
+
+let _enterpriseTabInitialized = false;
+function initEnterpriseTab() {
+  loadEnterpriseDashboard();
+  if (!_enterpriseTabInitialized) {
+    _enterpriseTabInitialized = true;
+    runCustomerAutoIdentify();
+    generateAnnual5LakhQuote();
+    loadEnterpriseAgentsRoster();
+  }
+}
+
+async function loadEnterpriseDashboard() {
+  try {
+    const res = await apiFetch("/api/v1/enterprise/dashboard");
+    const k = res.live_kpis;
+    const d = res.live_macro_feeds.eia_diesel;
+    const fx = res.live_macro_feeds.fx_rates;
+    document.getElementById("entDynamicKpis").innerHTML = `
+      <div class="mini-kpi mini-kpi-highlight">
+        <span>📦 Live Processed Ratings</span>
+        <strong>${k.total_quotes_processed} (${k.approval_conversion_pct}% Approved)</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>💵 Live Rated GMV</span>
+        <strong>$${k.total_quoted_gmv_usd.toLocaleString()} (Avg $${k.avg_quote_value_usd})</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🏆 Est. Savings vs Market</span>
+        <strong>$${k.estimated_savings_vs_competitors_usd.toLocaleString()}</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>⛽ Live EIA Diesel Feed</span>
+        <strong>$${d.us_on_highway_diesel_usd_per_gal}/gal (${d.derived_market_fuel_surcharge_pct}%)</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>💱 Live USD / INR Rate</span>
+        <strong>₹${fx.rates.INR}</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🤖 Specialized Agents</span>
+        <strong>${res.specialized_agents_count} Active · ${k.immutable_audit_events} Logs</strong>
+      </div>
+    `;
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function runCustomerAutoIdentify() {
+  const q = document.getElementById("ent_custQuery").value.trim();
+  try {
+    const res = await apiFetch(`/api/v1/enterprise/identify-customer?query=${encodeURIComponent(q)}`);
+    const p = res.profile;
+    const m = res.memory_bank_context;
+    document.getElementById("entCustomerCard").innerHTML = `
+      <div class="customer-id-box">
+        <strong>✅ Identified (${escapeAttrHtml(res.match_method)}):</strong> ${escapeAttrHtml(p.company_name)} (<code>${escapeAttrHtml(p.customer_id)}</code>)<br/>
+        <span>Tier: <b>${escapeAttrHtml(p.tier)}</b> · Contract Disc: <b>${p.contract_discount_pct}%</b> · Surge Cap: <b>${p.surge_cap_multiplier}x</b> · Memory Recalled: <b>${m.historical_quotes_recalled} quotes</b></span>
+      </div>
+    `;
+    document.getElementById("ann_customer").value = `${p.customer_id} — ${p.company_name}`;
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function generateAnnual5LakhQuote() {
+  const payload = {
+    customer_name_or_id: document.getElementById("ann_customer").value.trim(),
+    annual_boxes: parseInt(document.getElementById("ann_boxes").value || "500000", 10),
+    avg_weight_kg: parseFloat(document.getElementById("ann_wt").value),
+    avg_length_cm: parseFloat(document.getElementById("ann_len").value),
+    avg_width_cm: parseFloat(document.getElementById("ann_wid").value),
+    avg_height_cm: parseFloat(document.getElementById("ann_hei").value),
+    vehicle_share_pct: parseFloat(document.getElementById("ann_road").value),
+    train_share_pct: parseFloat(document.getElementById("ann_rail").value),
+    airline_share_pct: parseFloat(document.getElementById("ann_air").value),
+    residential_share_pct: parseFloat(document.getElementById("ann_res").value),
+    allow_network: true,
+  };
+
+  try {
+    const res = await apiFetch("/api/v1/enterprise/annual-contract-quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const f = res.financial_summary;
+    const priv = res.contract_privileges;
+    document.getElementById("ann_contractId").textContent = res.contract_quote_id;
+    document.getElementById("ann_tierBadge").textContent = `${res.annual_volume_lakhs} LAKHS BOXES (${res.volume_discount_tier})`;
+    document.getElementById("ann_privMeta").textContent =
+      `${priv.volume_tier_discount_pct}% Volume Discount · ${priv.residential_surcharge_waiver_pct}% Res Waiver · ${priv.fuel_surcharge_cap_pct}% Fuel Cap · Q4 Peak Waived`;
+    document.getElementById("ann_netTotalDisplay").textContent =
+      `$${(f.annual_our_net_contract_usd / 1_000_000).toFixed(2)}M / ₹${f.annual_our_net_contract_inr_crores} Cr`;
+
+    document.getElementById("annFinancialKpis").innerHTML = `
+      <div class="mini-kpi mini-kpi-highlight">
+        <span>🎯 Our Contract Rate / Box</span>
+        <strong>$${f.our_contract_per_box_usd.toFixed(2)} (₹${f.our_contract_per_box_inr.toFixed(0)})</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🏢 Competitor Avg / Box</span>
+        <strong>$${f.market_competitor_per_box_usd.toFixed(2)}</strong>
+      </div>
+      <div class="mini-kpi mini-kpi-highlight">
+        <span>💰 1-Year Total Savings</span>
+        <strong>$${f.annual_customer_savings_usd.toLocaleString()} (${f.effective_annual_savings_pct}%)</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>🇮🇳 1-Year Savings (INR)</span>
+        <strong>₹${f.annual_customer_savings_inr_crores} Crores</strong>
+      </div>
+    `;
+
+    document.getElementById("annQuarterlyTableBody").innerHTML = (res.quarterly_rollout_schedule || [])
+      .map(
+        (q) => `
+        <tr>
+          <td><strong>${escapeAttrHtml(q.quarter)}</strong></td>
+          <td class="num">${q.projected_boxes.toLocaleString()}</td>
+          <td class="num">$${q.contract_rate_per_box_usd.toFixed(2)}</td>
+          <td class="num"><strong>$${q.quarterly_spend_usd.toLocaleString()}</strong></td>
+          <td class="num">₹${q.quarterly_spend_inr.toLocaleString()}</td>
+          <td><span class="status-badge status-approved">${q.peak_surge_waived ? "✅ Peak Surge Waived" : "Standard Locked"}</span></td>
+        </tr>`
+      )
+      .join("");
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function loadEnterpriseAgentsRoster() {
+  try {
+    const res = await apiFetch("/api/v1/enterprise/agents");
+    document.getElementById("entAgentsTableBody").innerHTML = (res.agents || [])
+      .map(
+        (a) => `
+        <tr>
+          <td><code>${escapeAttrHtml(a.agent_id)}</code><br/><strong>${escapeAttrHtml(a.name)}</strong></td>
+          <td>${escapeAttrHtml(a.purpose)}</td>
+          <td><small>${escapeAttrHtml(a.behavior)}</small></td>
+          <td><span class="status-badge ${a.calculates_prices ? "status-approved" : ""}">${a.calculates_prices ? "🧮 Python Deterministic Math" : "🛡️ Guard / Intake / Ledger"}</span></td>
+          <td><small>${escapeAttrHtml(a.hitl_enforcement)}</small></td>
+        </tr>`
+      )
+      .join("");
+  } catch (err) {
+    showToast(err.message, true);
+  }
 }
 
 // --- Initial Bootstrap ---

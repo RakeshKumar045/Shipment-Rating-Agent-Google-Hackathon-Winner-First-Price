@@ -237,3 +237,143 @@ def test_gcp_20_services_secret_manager_bigquery_docai_and_simulation():
 
         waf = client.get("/api/v1/quotes?status_filter=<script>alert(1)</script>")
         assert waf.status_code == 403
+
+
+def test_enterprise_live_apis_multimodal_competitors_space_weight_and_5lakh_contract():
+    with TestClient(app) as client:
+        # 1. Verify all 8 specialized industrial agents roster
+        agents = client.get("/api/v1/enterprise/agents")
+        assert agents.status_code == 200
+        assert agents.json()["total_specialized_agents"] == 8
+        assert agents.json()["llm_calculates_prices"] is False
+
+        # 2. Verify live corridor telemetry connector (fast offline/deterministic mode + schema)
+        corridor = client.get(
+            "/api/v1/enterprise/live-corridor?origin_postal_code=10001&destination_postal_code=60601&allow_network=false"
+        )
+        assert corridor.status_code == 200
+        cdata = corridor.json()
+        assert cdata["origin_hub"]["city"] == "New York"
+        assert cdata["destination_hub"]["city"] == "Chicago"
+        assert cdata["routing"]["road_distance_miles"] > 500
+        assert "INR" in cdata["fx_market"]["rates"]
+
+        # 3. Verify Automated Customer Identification (email domain match -> CUST-001)
+        ident = client.get("/api/v1/enterprise/identify-customer?query=orders@acmeretail.com")
+        assert ident.status_code == 200
+        assert ident.json()["profile"]["customer_id"] == "CUST-001"
+        assert ident.json()["match_method"] == "EMAIL_DOMAIN_MATCH"
+
+        # 4. Verify Multi-Modal (Airlines, Trains, Vehicle Transport), Surge Cap & Competitor Benchmarks
+        mm = client.post(
+            "/api/v1/enterprise/multimodal-quote",
+            json={
+                "origin_postal_code": "10001",
+                "destination_postal_code": "60601",
+                "length": 24,
+                "width": 18,
+                "height": 16,
+                "weight": 42,
+                "units": "IMPERIAL",
+                "quantity": 1,
+                "transport_mode": "VEHICLE_TRANSPORT",
+                "customer_identifier": "orders@acmeretail.com",
+                "demand_regime": "PEAK_SURGE",
+                "residential_delivery": True,
+                "currency": "INR",
+                "allow_network": False,
+            },
+        )
+        assert mm.status_code == 200
+        mm_json = mm.json()
+        assert set(mm_json["all_transport_modes"].keys()) == {"VEHICLE_TRANSPORT", "TRAINS", "AIRLINES"}
+        assert len(mm_json["competitor_benchmarks"]) == 4
+        # CUST-001 has a 1.04x contractual surge cap even during PEAK_SURGE (1.14x)!
+        assert mm_json["market_evaluation_metrics"]["surge_cap_protection_triggered"] is True
+        assert mm_json["market_evaluation_metrics"]["contract_applied_multiplier"] == 1.04
+        assert mm_json["selected_mode_quote"]["currency"] == "INR"
+        assert mm_json["selected_mode_quote"]["total_converted"] > mm_json["selected_mode_quote"]["total_usd"]
+
+        # 5. Verify Same-Corridor (Location A -> M) 10 kg High-Space vs 50 kg Small-Space Physics Proof
+        sw = client.post(
+            "/api/v1/enterprise/space-vs-weight-compare",
+            json={
+                "origin_postal_code": "10001",
+                "destination_postal_code": "90001",
+                "case_a_weight_kg": 10.0,
+                "case_a_length_cm": 80.0,
+                "case_a_width_cm": 60.0,
+                "case_a_height_cm": 60.0,
+                "case_b_weight_kg": 50.0,
+                "case_b_length_cm": 35.0,
+                "case_b_width_cm": 30.0,
+                "case_b_height_cm": 25.0,
+            },
+        )
+        assert sw.status_code == 200
+        sw_json = sw.json()
+        assert "SPACE_DIMENSIONAL_WEIGHT" in sw_json["case_a_light_bulky_high_space"]["governed_by"]
+        assert "ACTUAL_SCALE_WEIGHT" in sw_json["case_b_heavy_compact_small_space"]["governed_by"]
+        assert (
+            sw_json["case_a_light_bulky_high_space"]["dimensional_weight_lb"]
+            > sw_json["case_a_light_bulky_high_space"]["actual_weight_lb"]
+        )
+        assert (
+            sw_json["case_b_heavy_compact_small_space"]["actual_weight_lb"]
+            > sw_json["case_b_heavy_compact_small_space"]["dimensional_weight_lb"]
+        )
+
+        # 6. Verify 1-Year 5,00,000 (5 Lakhs) Nationwide Box Contract Quotation Engine
+        ann = client.post(
+            "/api/v1/enterprise/annual-contract-quote",
+            json={
+                "customer_name_or_id": "CUST-003",
+                "annual_boxes": 500000,
+                "avg_weight_kg": 12.0,
+                "avg_length_cm": 45.0,
+                "avg_width_cm": 35.0,
+                "avg_height_cm": 30.0,
+                "vehicle_share_pct": 65.0,
+                "train_share_pct": 25.0,
+                "airline_share_pct": 10.0,
+                "residential_share_pct": 35.0,
+                "allow_network": False,
+            },
+        )
+        assert ann.status_code == 200
+        ann_json = ann.json()
+        assert ann_json["annual_volume_boxes"] == 500000
+        assert ann_json["annual_volume_lakhs"] == 5.0
+        assert ann_json["contract_privileges"]["volume_tier_discount_pct"] == 22.0
+        assert ann_json["financial_summary"]["annual_customer_savings_usd"] > 0
+        assert ann_json["financial_summary"]["annual_customer_savings_inr_crores"] > 0
+        assert sum(q["projected_boxes"] for q in ann_json["quarterly_rollout_schedule"]) == 500000
+        assert "HUMAN_REVIEW_REQUIRED" in ann_json["governance_status"]
+
+        # 7. Verify Dynamic Enterprise Dashboard + MCP 5-Lakh Tool + ADK 8 Tools + Tamper-Evident Ledger
+        dash = client.get("/api/v1/enterprise/dashboard")
+        assert dash.status_code == 200
+        assert dash.json()["specialized_agents_count"] == 8
+
+        mcp_ann = client.post(
+            "/mcp/rpc",
+            json={
+                "jsonrpc": "2.0",
+                "id": 99,
+                "method": "tools/call",
+                "params": {
+                    "name": "calculate_annual_enterprise_contract",
+                    "arguments": {"customer_name_or_id": "CUST-001", "annual_boxes": 500000},
+                },
+            },
+        )
+        assert mcp_ann.status_code == 200
+        assert mcp_ann.json()["result"]["structuredContent"]["annual_volume_boxes"] == 500000
+
+        adk = client.get("/api/v1/adk/info")
+        assert "multimodal_live_competitor_quote_tool" in adk.json()["tools_registered"]
+        assert "annual_enterprise_contract_quote_tool" in adk.json()["tools_registered"]
+
+        logs = client.get("/api/v1/decision-logs", headers={"X-User-Role": "AUDITOR"})
+        assert logs.status_code == 200
+        assert logs.json()["hash_chain_verified"] is True

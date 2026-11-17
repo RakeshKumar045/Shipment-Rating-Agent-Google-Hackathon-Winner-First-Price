@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.2" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.0" />
 </head>
 <body>
   <!-- PREMIUM CENTERED ENTERPRISE TOPBAR -->
@@ -63,6 +63,14 @@
     <button class="tab-btn" data-tab="evaluation">
       <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       Live Benchmark &amp; Tariff Upload
+    </button>
+    <button class="tab-btn" data-tab="live-market">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Live APIs, Multi-Modal &amp; Competitors
+    </button>
+    <button class="tab-btn" data-tab="enterprise">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h1"/><path d="M9 13h1"/><path d="M9 17h1"/></svg>
+      Enterprise BI &amp; 1-Yr (5-Lakh) Contract
     </button>
     <button class="tab-btn" data-tab="governance">
       <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -637,8 +645,309 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 6: LIVE LOGISTICS APIS, MULTI-MODAL (AIR / TRAIN / VEHICLE), SPACE-VS-WEIGHT & COMPETITORS -->
+    <section id="tab-live-market" class="tab-panel">
+      <div class="card card-elevated">
+        <div class="card-header-row">
+          <div>
+            <h2>🌐 Live Logistics APIs, Multi-Modal Transport &amp; Real-Time Competitor Benchmarking</h2>
+            <p class="muted">Connected live to Zippopotam Hub Geo · OSRM Highway Routing · U.S. EIA Weekly Diesel (GASDESW) · Open-Meteo Hub Weather · Global FX Rates</p>
+          </div>
+          <div class="filter-bar">
+            <span id="liveFeedsStatusBadge" class="status-badge status-approved">5 LIVE PUBLIC APIS READY</span>
+            <button class="btn btn-outline btn-sm" onclick="runMultiModalMarketQuote()">🔄 Fetch Live APIs &amp; Rate</button>
+          </div>
+        </div>
+        <div id="liveApiTelemetryCards" class="mini-kpi-grid"></div>
+      </div>
+
+      <!-- One-Click Multi-Modal & Space-vs-Weight Scenarios -->
+      <div class="presets-bar card" style="margin-top: 1rem;">
+        <span class="presets-label">⚡ Industrial &amp; Multi-Modal Presets:</span>
+        <button class="chip-btn" onclick="loadMarketPreset('road')">🚚 Highway Vehicle (NYC → Chicago)</button>
+        <button class="chip-btn" onclick="loadMarketPreset('air')">✈️ Airlines Priority Cargo (LA → NYC)</button>
+        <button class="chip-btn" onclick="loadMarketPreset('rail')">🚆 Trains Intermodal Heavy (Dallas → Seattle)</button>
+        <button class="chip-btn" onclick="loadMarketPreset('surge')">⛈️ Peak Demand Surge + Contract Cap</button>
+        <button class="chip-btn chip-accent" onclick="runSpaceVsWeightComparison()">⚖️ Location A → M: 10 kg High-Space vs 50 kg Low-Space</button>
+      </div>
+
+      <div class="workbench-grid" style="margin-top: 0.4rem;">
+        <!-- LEFT: Multi-Modal & Dynamic Demand Input Builder -->
+        <div class="card card-elevated">
+          <h2>🧭 Multi-Modal &amp; Dynamic Market Builder</h2>
+          <p class="card-sub" style="margin-bottom:0.85rem">Deterministic pricing across Vehicle Transport, Rail Trains &amp; Airlines</p>
+
+          <div class="form-group">
+            <label>🏢 Customer Account / Email / Domain (Auto-Identified)</label>
+            <input type="text" id="mm_customer" value="orders@acmeretail.com (CUST-001)" />
+          </div>
+
+          <div class="route-inputs-box">
+            <div class="form-row-2">
+              <div class="form-group" style="margin-bottom:0">
+                <label>📍 Location A (Origin Zip)</label>
+                <input type="text" id="mm_origin" value="10001" />
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label>🏁 Location M (Destination Zip)</label>
+                <input type="text" id="mm_dest" value="60601" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>🚀 Supply Chain Mode</label>
+              <select id="mm_mode">
+                <option value="VEHICLE_TRANSPORT">🚚 Vehicle Transport (Road Truck)</option>
+                <option value="TRAINS">🚆 Trains (Rail Intermodal)</option>
+                <option value="AIRLINES">✈️ Airlines (Air Cargo Express)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>📈 Market Demand Regime</label>
+              <select id="mm_demand">
+                <option value="NORMAL">NORMAL (Live Weather Only)</option>
+                <option value="OFF_PEAK">OFF_PEAK (-4% Saver)</option>
+                <option value="HIGH_DEMAND">HIGH_DEMAND (+5% Tight Capacity)</option>
+                <option value="PEAK_SURGE">PEAK_SURGE (+9% Spot / Capped B2B)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>📏 Units</label>
+              <select id="mm_units">
+                <option value="IMPERIAL">in / lb</option>
+                <option value="METRIC">cm / kg</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>📦 Boxes Qty</label>
+              <input type="number" id="mm_qty" min="1" value="1" />
+            </div>
+            <div class="form-group">
+              <label>💱 Currency</label>
+              <select id="mm_currency">
+                <option value="USD">USD ($)</option>
+                <option value="INR">INR (₹ Live FX)</option>
+                <option value="EUR">EUR (€ Live FX)</option>
+                <option value="GBP">GBP (£ Live FX)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group"><label>Length</label><input type="number" step="any" id="mm_len" value="24" /></div>
+            <div class="form-group"><label>Width</label><input type="number" step="any" id="mm_wid" value="18" /></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group"><label>Height</label><input type="number" step="any" id="mm_hei" value="16" /></div>
+            <div class="form-group"><label>Weight (per box)</label><input type="number" step="any" id="mm_wt" value="42" /></div>
+          </div>
+
+          <div class="form-group">
+            <label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer">
+              <input type="checkbox" id="mm_res" checked /> 🏠 Include Residential / Last-Mile Delivery
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block btn-lg" onclick="runMultiModalMarketQuote()">
+            ⚡ Calculate Live Multi-Modal &amp; Competitor Rates
+          </button>
+        </div>
+
+        <!-- RIGHT: Multi-Modal Matrix, Competitor Comparison & Market Evaluation Metrics -->
+        <div class="card card-elevated">
+          <div id="mmResultHeader" class="quote-banner" style="margin-bottom:0.95rem">
+            <div>
+              <div class="quote-ids"><strong id="mm_quoteId">LIVE MARKET ENGINE</strong></div>
+              <div class="quote-meta" id="mm_corridorMeta">Click Calculate or any Preset above to fetch live OSRM, EIA Diesel &amp; Competitor tariffs</div>
+            </div>
+            <div class="quote-right-stat">
+              <span class="status-badge status-approved" id="mm_winBadge">100% DETERMINISTIC</span>
+              <div class="quote-total" id="mm_totalDisplay">—</div>
+            </div>
+          </div>
+
+          <div id="mmEvalKpis" class="mini-kpi-grid"></div>
+
+          <div class="subpanel">
+            <h4>🚚 🚆 ✈️ All 3 Supply Chain Modes Compared Side-by-Side (Airlines · Trains · Vehicle Road)</h4>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Transport Mode</th>
+                    <th>Divisor</th>
+                    <th>Billable Wt &amp; Physics</th>
+                    <th>Transit / CO2e</th>
+                    <th class="num">Our Rate</th>
+                  </tr>
+                </thead>
+                <tbody id="mmModesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="subpanel" style="margin-bottom:0">
+            <h4>🏆 Live Market Competitor Comparison &amp; Evaluation Differences (UPS · FedEx · DHL · Rail/LTL)</h4>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Competitor Carrier &amp; Service</th>
+                    <th>Billable Wt</th>
+                    <th class="num">Base + Acc</th>
+                    <th class="num">Live Fuel</th>
+                    <th class="num">Competitor Total</th>
+                    <th class="num">Our Advantage</th>
+                  </tr>
+                </thead>
+                <tbody id="mmCompetitorsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REQUIREMENT 14a vs 14b: SAME CORRIDOR A -> M SPACE (10 KG BULKY) VS WEIGHT (50 KG COMPACT) -->
+      <div class="card card-elevated" style="margin-top: 1.15rem;">
+        <div class="card-header-row">
+          <div>
+            <h3>⚖️ Same Corridor (Location A → Location M) Physics Proof: 10 kg High-Space vs. 50 kg Small-Space</h3>
+            <p class="muted">Demonstrates deterministic Volumetric Cube-Out (10 kg taking 80×60×60 cm large space) vs. Deadweight Weigh-Out (50 kg taking 35×30×25 cm compact space) on the exact same route.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="runSpaceVsWeightComparison()">▶ Run 10 kg Space vs 50 kg Weight Proof</button>
+        </div>
+        <div id="spaceVsWeightContainer" class="split-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: DYNAMIC ENTERPRISE DASHBOARD, AUTO CUSTOMER ID & 1-YEAR (5-LAKH BOXES) CONTRACT ENGINE -->
+    <section id="tab-enterprise" class="tab-panel">
+      <div class="card card-elevated">
+        <div class="card-header-row">
+          <div>
+            <h2>🏢 Dynamic Enterprise Rating Intelligence &amp; Annual High-Volume RFx Desk</h2>
+            <p class="muted">Live operational GMV, automated customer identification, 8 specialized industrial agents, and 1-year nationwide volume contract engine (e.g., 5,00,000 / 5 Lakh boxes).</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="loadEnterpriseDashboard()">🔄 Refresh Live Dashboard</button>
+        </div>
+        <div id="entDynamicKpis" class="mini-kpi-grid"></div>
+      </div>
+
+      <div class="workbench-grid" style="margin-top: 1.15rem;">
+        <!-- LEFT: Customer Auto-ID + 1-Year (5-Lakh Boxes) Contract Builder -->
+        <div class="card card-elevated">
+          <div class="subpanel">
+            <h4>🔍 1. Automated Customer Intelligence &amp; Tier Lookup</h4>
+            <div class="upload-row" style="grid-template-columns: 1fr auto; margin-bottom:0.45rem">
+              <input type="text" id="ent_custQuery" value="procurement@bharatlogistics.in (5 Lakh Nationwide RFx)" placeholder="Enter email, domain, company name or CUST-ID" />
+              <button class="btn btn-outline btn-sm" onclick="runCustomerAutoIdentify()">Identify</button>
+            </div>
+            <div id="entCustomerCard" class="muted">Click Identify to resolve contract tier, discount, surge cap &amp; Memory Bank history.</div>
+          </div>
+
+          <h3 style="margin: 0.75rem 0 0.5rem">📦 2. 1-Year Nationwide High-Volume Contract Calculator (5 Lakhs Default)</h3>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>🏢 Enterprise Customer</label>
+              <input type="text" id="ann_customer" value="CUST-003 — Bharat &amp; Global Supply Chain" />
+            </div>
+            <div class="form-group">
+              <label>📦 Next 1-Year Total Boxes (5,00,000 = 5 Lakhs)</label>
+              <input type="number" id="ann_boxes" min="100" step="1000" value="500000" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group"><label>Avg Box Weight (kg)</label><input type="number" step="any" id="ann_wt" value="8.5" /></div>
+            <div class="form-group"><label>Residential Drop Share (%)</label><input type="number" step="any" id="ann_res" value="35" /></div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group"><label>Length (cm)</label><input type="number" step="any" id="ann_len" value="40" /></div>
+            <div class="form-group"><label>Width (cm)</label><input type="number" step="any" id="ann_wid" value="30" /></div>
+            <div class="form-group"><label>Height (cm)</label><input type="number" step="any" id="ann_hei" value="25" /></div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group"><label>🚚 Vehicle Road (%)</label><input type="number" step="any" id="ann_road" value="70" /></div>
+            <div class="form-group"><label>🚆 Train Rail (%)</label><input type="number" step="any" id="ann_rail" value="20" /></div>
+            <div class="form-group"><label>✈️ Airlines (%)</label><input type="number" step="any" id="ann_air" value="10" /></div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block btn-lg" onclick="generateAnnual5LakhQuote()">
+            📊 Generate 1-Year (5-Lakh Boxes) Discounted Quotation
+          </button>
+        </div>
+
+        <!-- RIGHT: 1-Year Contract Proposal, USD & Live INR Crores Summary & Q1-Q4 Schedule -->
+        <div class="card card-elevated">
+          <div class="quote-banner" style="margin-bottom:0.95rem">
+            <div>
+              <div class="quote-ids"><strong id="ann_contractId">CTR-1YR-READY</strong> · <span id="ann_tierBadge">5.00 LAKHS TIER</span></div>
+              <div class="quote-meta" id="ann_privMeta">22% Volume Discount · 50% Residential Waiver · 16.5% Fuel Cap · Q4 Peak Surge Waived</div>
+            </div>
+            <div class="quote-right-stat">
+              <span class="status-badge">MANDATORY SPECIALIST HITL</span>
+              <div class="quote-total" id="ann_netTotalDisplay">—</div>
+            </div>
+          </div>
+
+          <div id="annFinancialKpis" class="mini-kpi-grid"></div>
+
+          <div class="subpanel" style="margin-bottom:0">
+            <h4>📅 12-Month Nationwide Rollout &amp; Seasonality Schedule (Q1 – Q4 Peak Waived)</h4>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Quarter</th>
+                    <th class="num">Projected Boxes</th>
+                    <th class="num">Contract Rate / Box</th>
+                    <th class="num">Quarterly Net (USD)</th>
+                    <th class="num">Quarterly Net (INR ₹)</th>
+                    <th>Peak Surge</th>
+                  </tr>
+                </thead>
+                <tbody id="annQuarterlyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8 SPECIALIZED INDUSTRIAL AGENTS ROSTER -->
+      <div class="card card-elevated" style="margin-top: 1.15rem;">
+        <div class="card-header-row">
+          <div>
+            <h3>🤖 Industrial Multi-Agent Architecture: 8 Specialized Agents, Behaviors &amp; Deterministic Guardrails</h3>
+            <p class="muted">Strict separation of duties: Intake &amp; Telemetry Agents gather verified inputs; Python Pricing Agents execute 100% deterministic math; Governance Agent enforces HITL &amp; SHA-256 audit locks.</p>
+          </div>
+          <span class="status-badge status-approved">8 AGENTS ACTIVE · ZERO LLM ARITHMETIC</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Agent ID &amp; Name</th>
+                <th>Core Purpose</th>
+                <th>Deterministic Behavior</th>
+                <th>Math Authority</th>
+                <th>Security &amp; HITL Guardrail</th>
+              </tr>
+            </thead>
+            <tbody id="entAgentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <script src="/static/app.js?v=2.2"></script>
+  <script src="/static/app.js?v=3.0"></script>
 </body>
 </html>
